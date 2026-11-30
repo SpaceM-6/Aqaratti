@@ -757,7 +757,9 @@
       setSelectedCurrency(code);
       document.getElementById('currentCurrency').innerText = `${code} (${symbol})`;
       document.getElementById('fastCurrencyList').style.display = 'none';
-      fetchProperties();
+      // إعادة رسم الأسعار بالعملة الجديدة دون إعادة جلب العقارات (فتبقى النتائج والصفحة الحالية كما هي)
+      if (typeof aqHomeBase !== 'undefined' && aqHomeBase) { const pg = aqHomePage; renderPropertiesList(aqHomeBase); if (pg > 1) { aqHomePage = pg; aqRenderHomePage(); } }
+      else fetchProperties();
     }
 
     function restoreSavedCurrencyLabel() {
