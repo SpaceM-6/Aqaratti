@@ -305,6 +305,12 @@
         return;
       }
 
+      // البريد مسجّل ومفعّل من قبل: Supabase يعيد مستخدمًا بلا هويات ولا يرسل أي رسالة
+      if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        showAuthError('هذا البريد مسجّل لدينا من قبل، فسجّل الدخول به مباشرة.');
+        return;
+      }
+
       if (data.session) {
         // تأكيد البريد معطّل في إعدادات المشروع: المستخدم مسجّل دخوله فوراً
         closeRoyalModal('loginModal');
