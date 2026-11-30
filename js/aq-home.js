@@ -64,6 +64,8 @@
     recentRails(); budgetRail(); staysCars(); hookSearch();
     A.bottomNav('home');
     // عند تغيير العملة: تُعاد الشرائط بأسعار العملة الجديدة
+    // عند وصول العقارات الفعلية بعد التحميل الأول: تُحدَّث الشرائط لتطابق ما في الصفحة
+    document.addEventListener('aq:props', () => { try { const a = typeof window.getAllProperties === 'function' ? window.getAllProperties() || [] : []; if (a.length) propertyRails(a); } catch (e) {} });
     document.addEventListener('aq:country', () => { staysCars(); try { propertyRails(allNow()); } catch (e) {} });
     document.addEventListener('aq:currency', () => {
       recentRails(); staysCars();

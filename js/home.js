@@ -829,6 +829,7 @@ function renderPropertiesList(list) {
   aqHomeBase = list || [];
   aqHomeList = aqHomeBase.filter(aqInCountry); aqHomePage = 1;
   aqRenderHomePage();
+  try { document.dispatchEvent(new CustomEvent('aq:props')); } catch (e) {}
   if (!aqHomeList.length && (window.aqCountryKey || 'uae') !== 'uae') { const c = document.getElementById('properties-container'); if (c) c.innerHTML = aqCountryEmptyHTML(); const pg = document.getElementById('aqHomePager'); if (pg) pg.innerHTML = ''; }
 }
 function aqRenderHomePage() {
