@@ -14,6 +14,7 @@
   <meta property="og:image" content="https://anaaqar.com/icons/anaaqar-logo-v5-1024.png">
   <link rel="stylesheet" href="/css/fa/fa.css?v=2">
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <script src="currency.js?v=3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="supabase-client.js?v=124"></script>
   <script src="js/aq-pager.js?v=1"></script>
@@ -201,7 +202,7 @@
         return `<a class="card" href="property-details.html?id=sb-${encodeURIComponent(p.id)}">
           ${imgs.length ? `<div class="sl"><div class="sl-t" data-sl>${imgs.map((u, i) => `<img src="${esc(u)}" alt="${i ? '' : esc(p.title)}" ${i ? 'loading="lazy"' : ''} decoding="async" draggable="false">`).join('')}</div>
             ${imgs.length > 1 ? `<button type="button" class="sl-b prev" data-dir="prev" aria-label="الصورة السابقة"><i class="fas fa-chevron-right"></i></button><button type="button" class="sl-b next" data-dir="next" aria-label="الصورة التالية"><i class="fas fa-chevron-left"></i></button><span class="sl-n"><i class="fas fa-camera"></i> <b>1</b>/${imgs.length}</span>` : ''}</div>` : ''}
-          <div class="in"><span class="price">${money(p.price_aed)} درهم${p.deal_type === 'rent' ? ' / سنويًا' : ''}</span>
+          <div class="in"><span class="price">${typeof window.aqMoney === 'function' ? window.aqMoney(p.price_aed) : money(p.price_aed) + ' درهم'}${p.deal_type === 'rent' ? ' / سنويًا' : ''}</span>
           <span class="ttl">${esc(p.title)}</span>
           <span class="meta"><span><i class="fas fa-location-dot"></i> ${esc([p.area, p.city].filter(Boolean).join('، '))}</span>${facts.length ? `<span>${esc(facts.join(' · '))}</span>` : ''}</span></div></a>`;
       }).join('') : '<div class="empty" style="grid-column:1/-1">لا توجد إعلانات معروضة لهذا المكتب حاليًا.</div>';

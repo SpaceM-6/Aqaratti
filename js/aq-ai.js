@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const money = (n) => Math.round(Number(n) || 0).toLocaleString('en-US') + ' درهم';
+  const money = (v) => { const n = Math.round(Number(v) || 0); return (typeof window.aqMoney === 'function' ? window.aqMoney(n) : Number(n).toLocaleString('en-US') + ' درهم'); };
   const median = (a) => { const s = a.slice().sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const quant = (a, q) => { const s = a.slice().sort((x, y) => x - y); const i = (s.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
   const price = (p) => Number(p.priceAED || p.price || 0);

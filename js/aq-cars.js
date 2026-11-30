@@ -64,7 +64,8 @@
   const subLabel = (c) => { const k = kindOf(c); return c.deal === 'parts' ? L(k.parts)[c.part_category] : c.deal === 'service' ? L(k.services)[c.service_type] : L(k.body)[c.body_type]; };
 
   const name = (c) => c.title || [makeAr(c), c.model, c.year].filter(Boolean).join(' ');
-  const price = (c) => c.deal === 'service' ? (c.price ? 'يبدأ من ' + num(c.price) + ' درهم' : 'السعر عند التواصل') : num(c.price) + ' درهم' + (c.deal === 'rent' ? ' / ' + (PERIOD[c.rent_period] || 'يوم') : '');
+  const cur = (n) => (typeof window.aqMoney === 'function' ? window.aqMoney(n) : num(n) + ' درهم');
+  const price = (c) => c.deal === 'service' ? (c.price ? 'يبدأ من ' + cur(c.price) : 'السعر عند التواصل') : cur(c.price) + (c.deal === 'rent' ? ' / ' + (PERIOD[c.rent_period] || 'يوم') : '');
   const specLine = (c) => {
     if (c.deal === 'parts') return [subLabel(c), c.condition === 'new' ? 'جديدة' : c.condition === 'used' ? 'مستعملة' : '', c.fits ? 'تناسب ' + c.fits : ''].filter(Boolean).join(' · ');
     if (c.deal === 'service') return [subLabel(c), c.city].filter(Boolean).join(' · ');

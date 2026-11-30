@@ -121,7 +121,7 @@ for (const p of readJSON('stays.json')) {
 // ===== موتورات (نستخدم نفس دوال صفحة الموتورات حتى تتطابق التسميات) =====
 const vm = await import('node:vm');
 const W = {}, ctx = { window: W, console, navigator: {}, location: { search: '' }, document: { head: { appendChild() {} }, createElement: () => ({}), querySelector: () => null } };
-vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/aq-cars.js'), 'utf8'), ctx);
+vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/aq-cars.js?v=134'), 'utf8'), ctx);
 const C = W.AQCars;
 const carPage = (c) => {
   const k = C.kindOf(c), name = C.name(c), price = C.price(c), sub = C.subLabel(c);

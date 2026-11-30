@@ -27,7 +27,7 @@ const APP_SHELL = [
   './brokers-directory.html',
   './style.css',
   './script.js',
-  './currency.js',
+  './currency.js?v=3',
   './supabase-client.js',
   './manifest.json',
   './icons/icon-app-192.png',

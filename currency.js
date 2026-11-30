@@ -37,6 +37,8 @@ function getSelectedCurrency() {
 function setSelectedCurrency(code) {
   if (!ANAAQAR_CURRENCIES[code]) return;
   localStorage.setItem(ANAAQAR_CURRENCY_KEY, code);
+  // تُعيد كل أجزاء الصفحة (الشرائط، البطاقات، الأسعار المعلّمة) رسم أسعارها بالعملة الجديدة
+  try { document.dispatchEvent(new CustomEvent('aq:currency', { detail: { code } })); } catch (e) {}
 }
 
 function convertFromAED(amountInAED) {
@@ -63,3 +65,6 @@ function applyCurrencyToPage() {
 }
 
 document.addEventListener('DOMContentLoaded', applyCurrencyToPage);
+document.addEventListener('aq:currency', applyCurrencyToPage);
+// صيغة موحّدة لكل سكربتات الموقع: مبلغ بالدرهم ← نص بالعملة المختارة
+window.aqMoney = function (amountInAED, suffix) { return formatPriceAED(Number(amountInAED) || 0, suffix); };

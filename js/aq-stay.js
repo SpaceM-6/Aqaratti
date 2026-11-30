@@ -4,7 +4,7 @@
   if (window.AQStay) return;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
-  const aed = (n) => num(n) + ' درهم';
+  const aed = (n) => (typeof window.aqMoney === 'function' ? window.aqMoney(n) : num(n) + ' درهم');
   const LS = {
     get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }

@@ -4,13 +4,13 @@
   'use strict';
   if (!window.AQAds) return;
   const A = window.AQAds, $ = (id) => document.getElementById(id);
-  const money = (n) => (n == null || isNaN(n)) ? '' : Number(n).toLocaleString('en-US') + ' درهم';
+  const money = (n) => (n == null || n === '' || isNaN(n)) ? '' : (typeof window.aqMoney === 'function' ? window.aqMoney(n) : Number(n).toLocaleString('en-US') + ' درهم');
   const pUrl = (p) => 'property-details.html?id=' + encodeURIComponent(p.id);
   const pItem = (p, tag) => ({ url: pUrl(p), img: p.image || (p.imagesList || [])[0], price: money(p.priceAED) + (p.dealType === 'rent' ? (p.rentPeriod === 'monthly' ? ' / شهريًا' : ' / سنويًا') : ''), t1: p.title, t2: [p.bedrooms === 0 ? 'استوديو' : p.bedrooms ? p.bedrooms + ' غرف' : '', p.bathrooms ? p.bathrooms + ' حمام' : '', p.city].filter(Boolean).join(' · '), tag });
 
   function recentRails() {
     const rv = A.recent().slice(0, 12);
-    A.rail($('aqhRecent'), 'تابع ما شاهدته', rv.map((x) => ({ url: x.url, img: x.img, price: x.price, t1: x.title, t2: x.sub, tag: x.tag })));
+    A.rail($('aqhRecent'), 'تابع ما شاهدته', rv.map((x) => ({ url: x.url, img: x.img, price: x.priceAED != null && x.priceAED !== '' ? money(x.priceAED) + (x.priceSuffix || '') : x.price, t1: x.title, t2: x.sub, tag: x.tag })));
     let rs = []; try { rs = JSON.parse(localStorage.getItem('aq_recent_searches') || '[]'); } catch (e) {}
     A.rail($('aqhSearches'), 'عمليات بحثك الأخيرة', rs, { kind: 'search' });
   }
@@ -24,7 +24,7 @@
   }
 
   function propertyRails(all) {
-    const list = all.filter((p) => p && p.rentPeriod !== 'daily');
+    const list = all.filter((p) => p && p.rentPeriod !== 'daily' && (typeof window.aqInCountry !== 'function' || window.aqInCountry(p)));
     const rent = list.filter((p) => p.dealType === 'rent').sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0)).slice(0, 12);
     A.rail($('aqhRent'), 'الأكثر طلبًا للإيجار', rent.map((p) => pItem(p, p.rentPeriod === 'monthly' ? 'شهري' : 'سنوي')), { more: 'listings.html?cat=rent' });
     const lux = list.filter((p) => p.dealType !== 'rent' && ((window.AQAI && AQAI.attrs && AQAI.attrs(p).luxury) || p.isLuxury || Number(p.priceAED) >= 5000000))
@@ -33,7 +33,7 @@
   }
 
   function staysCars() {
-    if (window.AQStay) AQStay.load().then((l) => A.rail($('aqhStays'), 'الإقامات القصيرة: إيجار يومي وشهري', l.slice(0, 12).map((p) => ({ url: 'stay.html?id=' + encodeURIComponent(p.id), img: p.image || (p.imagesList || [])[0], price: money(AQStay.nightly(p)) + ' / الليلة', t1: p.title, t2: [AQStay.guestsTxt(p.maxGuests || 2, 0), p.area || p.city].filter(Boolean).join(' · '), tag: p.instantBook ? '⚡ حجز فوري' : '' })), { more: 'stays.html' }));
+    if (window.AQStay) AQStay.load().then((l) => A.rail($('aqhStays'), 'الإقامات القصيرة: إيجار يومي وشهري', l.filter((p) => typeof window.aqInCountry !== 'function' || window.aqInCountry(p)).slice(0, 12).map((p) => ({ url: 'stay.html?id=' + encodeURIComponent(p.id), img: p.image || (p.imagesList || [])[0], price: money(AQStay.nightly(p)) + ' / الليلة', t1: p.title, t2: [AQStay.guestsTxt(p.maxGuests || 2, 0), p.area || p.city].filter(Boolean).join(' · '), tag: p.instantBook ? '⚡ حجز فوري' : '' })), { more: 'stays.html' }));
     if (window.AQCars) AQCars.load().then((l) => A.rail($('aqhCars'), 'موتورات: سيارات ودراجات ويخوت', l.filter((c) => ['sale', 'rent'].includes(c.deal)).slice(0, 12).map((c) => ({ url: 'car.html?id=' + encodeURIComponent(c.id), img: AQCars.img(c), price: AQCars.price(c), t1: AQCars.name(c), t2: AQCars.specLine(c), tag: c.deal === 'rent' ? 'للإيجار' : 'للبيع' })), { more: 'cars.html' }));
   }
 
@@ -60,6 +60,12 @@
     A.logos($('aqhLogos'), 'شركاء مميزون');
     recentRails(); budgetRail(); staysCars(); hookSearch();
     A.bottomNav('home');
+    // عند تغيير العملة: تُعاد الشرائط بأسعار العملة الجديدة
+    document.addEventListener('aq:country', () => { staysCars(); try { propertyRails(typeof window.getAllProperties === 'function' ? window.getAllProperties() || [] : []); } catch (e) {} });
+    document.addEventListener('aq:currency', () => {
+      recentRails(); staysCars();
+      try { const all = typeof window.getAllProperties === 'function' ? window.getAllProperties() || [] : []; if (all.length) propertyRails(all); } catch (e) {}
+    });
     // ننتظر تحميل العقارات في الصفحة الرئيسية
     let tries = 0;
     const t = setInterval(() => {

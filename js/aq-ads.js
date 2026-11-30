@@ -270,7 +270,7 @@
   function track(item) {
     if (!item || !item.url) return;
     var l = LS.get('aq_recent_views', []).filter(function (x) { return x.url !== item.url; });
-    l.unshift({ url: item.url, title: String(item.title || '').slice(0, 120), img: item.img || '', price: item.price || '', sub: String(item.sub || '').slice(0, 80), tag: item.tag || '', at: Date.now() });
+    l.unshift({ url: item.url, title: String(item.title || '').slice(0, 120), img: item.img || '', price: item.price || '', priceAED: item.priceAED != null ? Number(item.priceAED) : null, priceSuffix: item.priceSuffix || '', sub: String(item.sub || '').slice(0, 80), tag: item.tag || '', at: Date.now() });
     LS.set('aq_recent_views', l.slice(0, 20));
   }
   function recent() { return LS.get('aq_recent_views', []); }

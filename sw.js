@@ -2,7 +2,7 @@
    تخزين مؤقت ذكي لواجهة التطبيق (App Shell) ودعم العمل دون اتصال بالإنترنت.
 */
 
-const CACHE_VERSION = 'v133';
+const CACHE_VERSION = 'v134';
 const CACHE_NAME = `anaaqar-cache-${CACHE_VERSION}`;
 
 // 📄 ملفات يجب أن تكون دائماً حديثة (صفحات HTML وملفات JS الأساسية المسؤولة عن منطق الموقع):
@@ -27,7 +27,7 @@ const APP_SHELL = [
   './brokers-directory.html',
   './style.css',
   './script.js',
-  './currency.js',
+  './currency.js?v=3',
   './supabase-client.js',
   './manifest.json',
   './icons/anaaqar-logo-v5-192.png',

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const money = (n) => (n == null || n === '' || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US') + ' درهم';
+  const money = (n) => (n == null || n === '' || isNaN(n)) ? '—' : (typeof window.aqMoney === 'function' ? window.aqMoney(n) : Number(n).toLocaleString('en-US') + ' درهم');
 
   // إحداثيات تقريبية لمناطق الإمارات، تُستعمل للعقارات التي لم يحدد صاحبها موقعها على الخريطة
   const AREAS = [

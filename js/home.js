@@ -112,7 +112,11 @@
     function selectCustomCountry(key, name, flagUrl) {
       document.getElementById('selectedCountryLabel').innerHTML = `<img src="${flagUrl}" class="flag-img" alt="${name}"> ${name}`;
       document.getElementById('customCountryList').style.display = 'none';
+      window.aqCountryName = name;
       updateCitiesAndBackground(key);
+      // إعادة عرض العقارات بحسب الدولة المختارة (بدل بقاء عقارات الإمارات ظاهرة)
+      try { if (typeof aqHomeBase !== 'undefined' && aqHomeBase) renderPropertiesList(aqHomeBase); } catch (e) {}
+      try { document.dispatchEvent(new CustomEvent('aq:country', { detail: { key } })); } catch (e) {}
       // تُقرأ من brokers-directory.html و broker-registration.html ليعرضا دولة الزائر
       // المختارة تلقائياً دون الحاجة لمبدّل دولة منفصل داخل تلك الصفحات
       localStorage.setItem('anaaqar_selected_country', key);
@@ -223,7 +227,7 @@
     async function resendConfirmationEmail(email) {
       const targetEmail = email || pendingConfirmEmail || document.getElementById('loginEmailInput').value.trim();
       if (!targetEmail) return;
-      const { error } = await supabaseClient.auth.resend({ type: 'signup', email: targetEmail });
+      const { error } = await supabaseClient.auth.resend({ type: 'signup', email: targetEmail, options: { emailRedirectTo: location.origin + '/index.html' } });
       if (error) {
         showAnaAqarToast('انتظر دقيقة ثم أعد المحاولة لإرسال رمز جديد.', 'error');
         return;
@@ -291,7 +295,7 @@
       const { data, error } = await supabaseClient.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName, phone, ...consent } }
+        options: { data: { full_name: fullName, phone, ...consent }, emailRedirectTo: location.origin + '/index.html' }
       });
 
       btn.disabled = false; btn.innerText = 'إنشاء الحساب الآن';
@@ -796,9 +800,28 @@ document.addEventListener('scroll', (ev) => {
 }, true);
 // ترقيم الصفحات: 24 عقارًا في الصفحة (مثل Bayut)
 let aqHomeList = [], aqHomePage = 1;
+// دولة العقار: الإعلانات الحالية كلها في الإمارات، وما يحمل حقل country يُصنَّف بحسبه
+var aqHomeBase = null;
+const AQ_COUNTRY_ALIASES = { ae: 'uae', uae: 'uae', 'united arab emirates': 'uae', 'الإمارات': 'uae', sa: 'saudi', ksa: 'saudi', 'saudi arabia': 'saudi', 'السعودية': 'saudi', eg: 'egypt', 'مصر': 'egypt', tr: 'turkey', 'تركيا': 'turkey', qa: 'qatar', 'قطر': 'qatar', om: 'oman', 'عمان': 'oman', 'عُمان': 'oman', gb: 'uk', 'بريطانيا': 'uk', us: 'usa', 'أمريكا': 'usa', fr: 'france', 'فرنسا': 'france', es: 'spain', 'إسبانيا': 'spain', cy: 'cyprus', 'قبرص': 'cyprus', gr: 'greece', 'اليونان': 'greece' };
+function aqCountryOf(p) { const c = String((p && p.country) || '').trim().toLowerCase(); return c ? (AQ_COUNTRY_ALIASES[c] || c) : 'uae'; }
+function aqInCountry(p) { return aqCountryOf(p) === (window.aqCountryKey || 'uae'); }
+window.aqInCountry = aqInCountry;
+function aqCountryEmptyHTML() {
+  const n = String(window.aqCountryName || 'هذه الدولة').replace(/[<>&"]/g, '');
+  return `<div style="grid-column:1/-1;text-align:center;padding:30px 16px;background:#fff;border:1px solid #e5e7eb;border-radius:18px">
+    <div style="font-size:34px">🌍</div><h3 style="margin:8px 0;font-weight:900">لا توجد عقارات معروضة في ${n} حاليًا</h3>
+    <p style="color:#64748b;font-weight:700;margin:0 0 14px">بدأنا من الإمارات، وتُضاف الدول تباعًا. يمكنك ترك طلبك الآن ليصلك ما يناسبك.</p>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button class="btn-royal-search" style="width:auto;padding:10px 18px" onclick="aqBackToUAE()">عرض عقارات الإمارات</button>
+      <a class="btn-royal-search" style="width:auto;padding:10px 18px;background:#192038;text-decoration:none" href="request.html">اطلب عقارك</a>
+    </div></div>`;
+}
+function aqBackToUAE() { const it = document.querySelector(`.custom-country-item[onclick*="'uae'"]`); if (it) it.click(); }
 function renderPropertiesList(list) {
-  aqHomeList = list || []; aqHomePage = 1;
+  aqHomeBase = list || [];
+  aqHomeList = aqHomeBase.filter(aqInCountry); aqHomePage = 1;
   aqRenderHomePage();
+  if (!aqHomeList.length && (window.aqCountryKey || 'uae') !== 'uae') { const c = document.getElementById('properties-container'); if (c) c.innerHTML = aqCountryEmptyHTML(); const pg = document.getElementById('aqHomePager'); if (pg) pg.innerHTML = ''; }
 }
 function aqRenderHomePage() {
   const container = document.getElementById('properties-container');
@@ -1151,12 +1174,14 @@ function renderPropertiesPage(list) {
       if (mn && mx && +mn.value && +mx.value && +mn.value > +mx.value) { const t = mn.value; mn.value = mx.value; mx.value = t; }
       const allProps = getAllProperties();
       window.aqSearchPredicate = aqBuildSearchPredicate();
-      let filtered = allProps.filter(window.aqSearchPredicate);
+      let filtered = allProps.filter(window.aqSearchPredicate).filter(aqInCountry);
       // ترتيب النتائج (الأنسب لك، الأحدث، السعر، سعر المتر، المساحة) قبل اقتطاع أول 60
       if (window.AQAI && window.AQAI.sortList) { try { filtered = window.AQAI.sortList(filtered); } catch (e) {} }
 
       renderPropertiesList(filtered);
-      if (!filtered.length) {
+      if (!filtered.length && (window.aqCountryKey || 'uae') !== 'uae') {
+        const c = document.getElementById('properties-container'); if (c) c.innerHTML = aqCountryEmptyHTML();
+      } else if (!filtered.length) {
         const kw = (document.getElementById('searchInput').value || '').trim();
         const c = document.getElementById('properties-container');
         if (c) c.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px 16px;background:#fff;border:1px solid #e5e7eb;border-radius:18px">
