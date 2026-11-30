@@ -23,7 +23,10 @@
         .concat(R.map(([a, b, l]) => ({ url: `listings.html?cat=rent${a ? '&min=' + a : ''}${b ? '&max=' + b : ''}`, t1: l, t2: 'للإيجار' }))), { kind: 'budget' });
   }
 
+  let lastAll = [];
+  const allNow = () => { let a = []; try { a = typeof window.getAllProperties === 'function' ? window.getAllProperties() || [] : []; } catch (e) {} return a.length ? a : lastAll; };
   function propertyRails(all) {
+    if (all && all.length) lastAll = all; else all = lastAll;
     const list = all.filter((p) => p && p.rentPeriod !== 'daily' && (typeof window.aqInCountry !== 'function' || window.aqInCountry(p)));
     const rent = list.filter((p) => p.dealType === 'rent').sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0)).slice(0, 12);
     A.rail($('aqhRent'), 'الأكثر طلبًا للإيجار', rent.map((p) => pItem(p, p.rentPeriod === 'monthly' ? 'شهري' : 'سنوي')), { more: 'listings.html?cat=rent' });
@@ -61,10 +64,10 @@
     recentRails(); budgetRail(); staysCars(); hookSearch();
     A.bottomNav('home');
     // عند تغيير العملة: تُعاد الشرائط بأسعار العملة الجديدة
-    document.addEventListener('aq:country', () => { staysCars(); try { propertyRails(typeof window.getAllProperties === 'function' ? window.getAllProperties() || [] : []); } catch (e) {} });
+    document.addEventListener('aq:country', () => { staysCars(); try { propertyRails(allNow()); } catch (e) {} });
     document.addEventListener('aq:currency', () => {
       recentRails(); staysCars();
-      try { const all = typeof window.getAllProperties === 'function' ? window.getAllProperties() || [] : []; if (all.length) propertyRails(all); } catch (e) {}
+      try { propertyRails(allNow()); } catch (e) {}
     });
     // ننتظر تحميل العقارات في الصفحة الرئيسية
     let tries = 0;
