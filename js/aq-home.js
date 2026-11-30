@@ -8,9 +8,16 @@
   const pUrl = (p) => 'property-details.html?id=' + encodeURIComponent(p.id);
   const pItem = (p, tag) => ({ url: pUrl(p), img: p.image || (p.imagesList || [])[0], price: money(p.priceAED) + (p.dealType === 'rent' ? (p.rentPeriod === 'monthly' ? ' / شهريًا' : ' / سنويًا') : ''), t1: p.title, t2: [p.bedrooms === 0 ? 'استوديو' : p.bedrooms ? p.bedrooms + ' غرف' : '', p.bathrooms ? p.bathrooms + ' حمام' : '', p.city].filter(Boolean).join(' · '), tag });
 
+  // سعر عنصر «شاهدته مؤخرًا» بالعملة المختارة: من المبلغ المحفوظ بالدرهم، أو من النص القديم «… 120,000 درهم / سنويًا»
+  function recentPrice(x) {
+    if (x.priceAED != null && x.priceAED !== '') return money(x.priceAED) + (x.priceSuffix || '');
+    const m = /^(.*?)([0-9][0-9,]*(?:\.[0-9]+)?)\s*درهم(.*)$/.exec(String(x.price || ''));
+    if (!m) return x.price || '';
+    return m[1] + money(Number(m[2].replace(/,/g, ''))) + m[3];
+  }
   function recentRails() {
     const rv = A.recent().slice(0, 12);
-    A.rail($('aqhRecent'), 'تابع ما شاهدته', rv.map((x) => ({ url: x.url, img: x.img, price: x.priceAED != null && x.priceAED !== '' ? money(x.priceAED) + (x.priceSuffix || '') : x.price, t1: x.title, t2: x.sub, tag: x.tag })));
+    A.rail($('aqhRecent'), 'تابع ما شاهدته', rv.map((x) => ({ url: x.url, img: x.img, price: recentPrice(x), t1: x.title, t2: x.sub, tag: x.tag })));
     let rs = []; try { rs = JSON.parse(localStorage.getItem('aq_recent_searches') || '[]'); } catch (e) {}
     A.rail($('aqhSearches'), 'عمليات بحثك الأخيرة', rs, { kind: 'search' });
   }
