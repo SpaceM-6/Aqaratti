@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/aq-pages.css?v=118">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="supabase-client.js?v=127"></script>
+  <script src="supabase-client.js?v=128"></script>
   <style>
     .shell { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:230px minmax(0,1fr); gap:18px; padding:18px 16px 100px; }
     .side { position:sticky; top:70px; align-self:start; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:10px; }
@@ -109,7 +109,7 @@
     const fmt = (t) => { try { return new Date(t).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } };
     const fmtD = (t) => { try { return new Date(t).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
     const money = (n) => n == null || n === '' ? '—' : Number(n).toLocaleString('en-US') + ' درهم';
-    const wa = (p) => String(p || '').replace(/\D/g, '').replace(/^0/, '971');
+    const wa = (p) => (window.aqWaNumber ? aqWaNumber(p) : String(p || '').replace(/\D/g, ''));
     const toast = (m, bad) => { const d = document.createElement('div'); d.style.cssText = `position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:${bad ? '#b91c1c' : '#192038'};color:#fff;padding:11px 18px;border-radius:12px;font-weight:800;z-index:99;max-width:92vw`; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
     const setupErr = (e) => /does not exist|schema cache|function .* does not exist|column/.test((e && e.message) || '') ? 'هذا القسم يحتاج تشغيل ملف supabase/portal.sql أولًا.' : 'تعذّر التحميل: ' + esc(e && e.message);
     const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -405,8 +405,7 @@
         const send = q('#mSend'); if (send) send.onclick = () => {
           const pick = list.filter((p) => box.querySelector(`[data-mp="${p.id}"]`).checked); if (!pick.length) return toast('اختر عقارًا واحدًا على الأقل', true);
           const msg = `مرحبًا ${(l.buyer_name || '').split(' ')[0]}، اخترت لك هذه العقارات المناسبة لطلبك:\n\n` + pick.map((p, i) => `${i + 1}) ${p.title} — ${money(p.price_aed)}\nhttps://anaaqar.com/s/p-sb-${p.id}.html`).join('\n\n') + `\n\nأخبرني أيها يعجبك لنرتب معاينة.\n${me.full_name || ''}`;
-          const ph = String(l.buyer_phone).replace(/\D/g, '').replace(/^0+/, '');
-          window.open('https://wa.me/' + (ph.length <= 9 ? '971' + ph : ph) + '?text=' + encodeURIComponent(msg), '_blank');
+          window.open('https://wa.me/' + wa(l.buyer_phone) + '?text=' + encodeURIComponent(msg), '_blank');
           sb.from('lead_activities').insert({ lead_id: id, actor_id: user.id, kind: 'whatsapp', body: 'أُرسلت عقارات مطابقة: ' + pick.map((p) => p.title).join('، ').slice(0, 450) }).then(loadTl);
         };
       })();

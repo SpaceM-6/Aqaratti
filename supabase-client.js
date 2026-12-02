@@ -245,6 +245,8 @@ window.aqWaNumber = function (p, cc) {
   if (/^01[0125]\d{8}$/.test(d)) return '20' + d.slice(1);
   if (/^05\d{8}$/.test(d)) return (cc === 'SA' ? '966' : '971') + d.slice(1);
   if (d.startsWith('0')) return '971' + d.slice(1);
+  if (/^5\d{8}$/.test(d)) return (cc === 'SA' ? '966' : '971') + d;   // جوال خليجي بلا الصفر
+  if (/^1[0125]\d{8}$/.test(d)) return '20' + d;                     // جوال مصري بلا الصفر
   return d;
 };
 
