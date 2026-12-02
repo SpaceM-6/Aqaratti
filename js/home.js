@@ -295,7 +295,7 @@
       const { data, error } = await supabaseClient.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName, phone, ...consent }, emailRedirectTo: location.origin + '/index.html' }
+        options: { data: { full_name: fullName, phone, ...consent, signup: window.aqSignupMeta ? await aqSignupMeta() : {} }, emailRedirectTo: location.origin + '/index.html' }
       });
 
       btn.disabled = false; btn.innerText = 'إنشاء الحساب الآن';

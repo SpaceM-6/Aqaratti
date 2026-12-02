@@ -237,6 +237,34 @@ window.aqConsentAccepted = function () {
   return { terms_accepted_at: new Date().toISOString(), terms_version: '2026-11' };
 };
 
+// ==================== 🆕 بيانات التسجيل لتنبيه الإدارة ====================
+// تُرسل مع إنشاء الحساب فقط (options.data.signup) ويقرؤها trigger قاعدة البيانات (supabase/new_user_alerts.sql).
+// الدولة تُعرف من شبكة الاتصال عبر Cloudflare (/cdn-cgi/trace)؛ لا يُرسل عنوان IP ولا الموقع الدقيق.
+window.aqSignupMeta = async function (method) {
+  const m = { method: method || 'password' };
+  try { m.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  let plat = 'web';
+  try {
+    if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) plat = (Capacitor.getPlatform && Capacitor.getPlatform()) || 'app';
+    else if (sessionStorage.getItem('aq_in_app') === '1' || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) plat = 'pwa';
+  } catch (e) {}
+  m.platform = ['web', 'pwa', 'android', 'ios'].includes(plat) ? plat : 'app';
+  const ua = navigator.userAgent || '';
+  m.os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac OS X|Macintosh/i.test(ua) ? 'macOS' : /CrOS/i.test(ua) ? 'ChromeOS' : /Linux/i.test(ua) ? 'Linux' : '';
+  m.device = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobi/i.test(ua)) ? 'tablet' : /Mobi|iPhone|iPod/i.test(ua) ? 'mobile' : 'desktop';
+  m.lang = (navigator.language || '').slice(0, 10);
+  m.page = (location.pathname || '/').slice(0, 120);
+  try { m.vid = localStorage.getItem('aq_vid') || ''; } catch (e) {}
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 1500);
+    const txt = await fetch('/cdn-cgi/trace', { signal: ctl.signal, cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''));
+    clearTimeout(t);
+    const c = (/^loc=([A-Z]{2})$/m.exec(txt) || [])[1];
+    if (c && c !== 'XX' && c !== 'T1') m.country = c;
+  } catch (e) {}
+  return m;
+};
+
 // ==================== 📲 Service Worker: تسجيل + تحديث تلقائي ====================
 // هذا الملف يُحمَّل في كل صفحة بالموقع (خلافاً لتسجيل sw.js السابق الذي كان
 // فقط داخل index.html) - كانت أي صفحة أخرى غير index.html، بمافيها صفحات

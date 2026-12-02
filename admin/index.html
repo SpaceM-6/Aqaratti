@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/css/fa/fa.css?v=2">
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="../supabase-client.js?v=124"></script>
+  <script src="../supabase-client.js?v=126"></script>
   <script src="aq-admin-extra.js?v=118"></script>
   <style>
     :root { --teal:#00857a; --teal-d:#006e64; --teal-s:#e6f7f5; --navy:#192038; --gold:#d4af37; --muted:#64748b; --line:#e5e7eb; --bg:#f4f6f9; --red:#e11d48; }
@@ -109,6 +109,7 @@
       <div class="stats" id="stats"></div>
 
       <a class="tile" href="#s-visits" style="margin-bottom:14px"><span class="ic" style="background:#e6f7f5;color:#006e64"><i class="fas fa-chart-column"></i></span><span class="tx"><b>الزيارات والإحصاءات</b><small>الزوار والدول ومصادر الزيارة، والصفحات والإعلانات الأكثر مشاهدة، ونقرات التواصل، ومدة البقاء، ومستخدمو التطبيق</small></span><span class="tn" id="tnVis" style="background:var(--teal)"></span></a>
+      <a class="tile" href="#s-signups" style="margin-bottom:14px"><span class="ic" style="background:#dbeafe;color:#1d4ed8"><i class="fas fa-user-plus"></i></span><span class="tx"><b>المستخدمون الجدد</b><small>كل حساب جديد من الموقع أو التطبيق: البريد والاسم والدولة والجهاز ووقت التسجيل</small></span><span class="tn" id="tnSign"></span></a>
 
       <div class="group">يحتاج متابعتك</div>
       <div class="tiles">
@@ -318,6 +319,18 @@
     <section data-sec="market"><div id="marketBox"></div></section>
     <section data-sec="registry"><div id="registryBox"></div></section>
 
+    <!-- ===== المستخدمون الجدد (supabase/new_user_alerts.sql) ===== -->
+    <section data-sec="signups">
+      <div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <div class="pills" id="sgFilter" style="margin:0"><button class="pill on" data-f="new">الجديد</button><button class="pill" data-f="1">آخر ٢٤ ساعة</button><button class="pill" data-f="7">آخر ٧ أيام</button><button class="pill" data-f="30">آخر ٣٠ يومًا</button><button class="pill" data-f="all">الكل</button></div>
+        <button class="btn soft sm" type="button" id="sgSeen"><i class="fas fa-check-double"></i> تعليم الكل كمقروء</button>
+        <button class="btn ghost sm" type="button" id="sgNotify" hidden><i class="fas fa-bell"></i> تفعيل تنبيهات المتصفح</button>
+        <small style="color:var(--muted);flex-basis:100%">الدولة تُعرف من شبكة الاتصال وقت التسجيل (دون حفظ عنوان IP)، وقد تختلف إن كان المستخدم يستعمل VPN. الأوقات بتوقيت دبي. يصلك أيضًا بريد بكل تسجيل جديد.</small>
+      </div>
+      <div id="sgSum"></div>
+      <div id="sgList"><div class="empty">جاري التحميل...</div></div>
+    </section>
+
     <!-- ===== الزيارات والإحصاءات ===== -->
     <section data-sec="visits">
       <div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -355,7 +368,7 @@
         return;
       }
       $('root').innerHTML = ''; $('root').appendChild($('tplApp').content.cloneNode(true));
-      wire(); route(); loadStats(); loadCarCount(); visitsToday();
+      wire(); route(); loadStats(); loadCarCount(); visitsToday(); signupCount(); watchSignups();
       setInterval(() => { if (!document.hidden) loadStats(); }, 30000);
     }
     function loginForm() {
@@ -373,8 +386,8 @@
     $('logoutBtn').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
     // ===== التنقل بين الأقسام =====
-    const TITLES = { chat: 'الدردشة المباشرة', reports: 'البلاغات والشكاوى', news: 'شريط الجديد', offers: 'العروض', tips: 'التنبيهات اليومية', broadcast: 'إشعار للمستخدمين', searches: 'البحوث المحفوظة', accounts: 'الحسابات المهنية', projects: 'مراجعة المشاريع', buyers: 'طلبات المشترين', campaigns: 'الحملات البريدية', ai: 'المساعد الذكي', ads: 'شريط الإعلانات', cars: 'مراجعة المركبات', bookings: 'الحجوزات', quality: 'جودة الإعلانات والتحقق', market: 'بيانات السوق', registry: 'سجلات دائرة الأراضي', visits: 'الزيارات والإحصاءات' };
-    const LOADERS = { chat: () => loadThreads(), reports: () => loadReports(), news: () => loadList('news'), offers: () => loadList('offers'), tips: () => loadList('tips'), searches: () => loadSearches(), accounts: () => loadAccounts(), projects: () => loadProjects(), buyers: () => loadBuyers(), campaigns: () => loadCampaigns(), ai: () => loadAi(), ads: () => loadAds(), cars: () => loadCars(), bookings: () => loadBookings(), quality: () => AQAdminExtra.loadQuality($('qualityBox')), market: () => AQAdminExtra.loadMarket($('marketBox')), registry: () => AQAdminExtra.loadRegistry($('registryBox')), visits: () => loadVisits() };
+    const TITLES = { chat: 'الدردشة المباشرة', reports: 'البلاغات والشكاوى', news: 'شريط الجديد', offers: 'العروض', tips: 'التنبيهات اليومية', broadcast: 'إشعار للمستخدمين', searches: 'البحوث المحفوظة', accounts: 'الحسابات المهنية', projects: 'مراجعة المشاريع', buyers: 'طلبات المشترين', campaigns: 'الحملات البريدية', ai: 'المساعد الذكي', ads: 'شريط الإعلانات', cars: 'مراجعة المركبات', bookings: 'الحجوزات', quality: 'جودة الإعلانات والتحقق', market: 'بيانات السوق', registry: 'سجلات دائرة الأراضي', visits: 'الزيارات والإحصاءات', signups: 'المستخدمون الجدد' };
+    const LOADERS = { chat: () => loadThreads(), reports: () => loadReports(), news: () => loadList('news'), offers: () => loadList('offers'), tips: () => loadList('tips'), searches: () => loadSearches(), accounts: () => loadAccounts(), projects: () => loadProjects(), buyers: () => loadBuyers(), campaigns: () => loadCampaigns(), ai: () => loadAi(), ads: () => loadAds(), cars: () => loadCars(), bookings: () => loadBookings(), quality: () => AQAdminExtra.loadQuality($('qualityBox')), market: () => AQAdminExtra.loadMarket($('marketBox')), registry: () => AQAdminExtra.loadRegistry($('registryBox')), visits: () => loadVisits(), signups: () => loadSignups() };
     let current = '';
     function route() {
       const m = /^#s-(\w+)/.exec(location.hash); const k = m && TITLES[m[1]] ? m[1] : '';
@@ -400,6 +413,70 @@
       document.title = (s.unread_chat ? `(${s.unread_chat}) ` : '') + 'لوحة التحكم | إدارة أنا عقار';
     }
 
+    // ===== المستخدمون الجدد =====
+    let sgFilter = 'new';
+    const SG_PLAT = { web: ['fa-globe', 'الموقع'], pwa: ['fa-mobile-screen', 'تطبيق الويب'], android: ['fa-mobile-screen', 'تطبيق أندرويد'], ios: ['fa-mobile-screen', 'تطبيق iOS'], app: ['fa-mobile-screen', 'التطبيق'] };
+    const SG_DEV = { mobile: 'جوال', tablet: 'جهاز لوحي', desktop: 'كمبيوتر' };
+    const SG_TYPE = { user: 'مستخدم', broker: 'وسيط فرد', office: 'مكتب عقاري', developer: 'مطوّر' };
+    let sgNames = null; try { sgNames = new Intl.DisplayNames(['ar'], { type: 'region' }); } catch (e) {}
+    const sgFlag = (c) => /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].map((x) => 127397 + x.charCodeAt(0))) : '';
+    const sgCountry = (c) => { if (!c) return ''; let n = c; try { n = sgNames ? sgNames.of(c) : c; } catch (e) {} return sgFlag(c) + ' ' + n; };
+    const sgTime = (t) => { try { return new Date(t).toLocaleString('ar-EG', { timeZone: 'Asia/Dubai', dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } };
+    async function signupCount() {
+      const { count, error } = await sb.from('aq_signups').select('user_id', { count: 'exact', head: true }).eq('seen', false);
+      const el = $('tnSign'); if (!el || error) return;
+      el.textContent = count ? count : ''; el.closest('.tile').classList.toggle('hot', !!count);
+    }
+    async function loadSignups() {
+      const box = $('sgList'); if (!box) return;
+      let q = sb.from('aq_signups').select('*').order('created_at', { ascending: false }).limit(500);
+      if (sgFilter === 'new') q = q.eq('seen', false);
+      else if (sgFilter !== 'all') q = q.gte('created_at', new Date(Date.now() - Number(sgFilter) * 864e5).toISOString());
+      const { data, error } = await q;
+      if (error) { box.innerHTML = `<div class="empty">${/does not exist|schema cache|relation/.test(error.message || '') ? 'هذا القسم يحتاج تشغيل ملف supabase/new_user_alerts.sql أولًا.' : 'تعذّر التحميل: ' + esc(error.message)}</div>`; $('sgSum').innerHTML = ''; return; }
+      // ملخص سريع: العدد حسب الدولة والمنصة
+      const by = (k) => { const m = {}; data.forEach((r) => { const v = r[k] || ''; if (v) m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+      const chips = (arr, lab) => arr.slice(0, 8).map(([k, n]) => `<span class="badge" style="background:#f1f5f9;color:#0f172a">${esc(lab(k))} · ${n}</span>`).join(' ');
+      $('sgSum').innerHTML = data.length ? `<div class="card" style="display:flex;flex-direction:column;gap:6px"><b>${data.length.toLocaleString('en-US')} حساب</b>
+        ${by('country').length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${chips(by('country'), sgCountry)}</div>` : ''}
+        ${by('platform').length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${chips(by('platform'), (k) => (SG_PLAT[k] || [, k])[1])}</div>` : ''}</div>` : '';
+      if (!data.length) { box.innerHTML = `<div class="empty">${sgFilter === 'new' ? 'لا مستخدمين جدد منذ آخر مرة.' : 'لا حسابات في هذه الفترة.'}</div>`; return; }
+      box.innerHTML = data.map((r) => {
+        const pl = SG_PLAT[r.platform];
+        const dev = [SG_DEV[r.device] || '', r.os || ''].filter(Boolean).join(' — ');
+        const bits = [
+          r.country ? `<span title="الدولة من شبكة الاتصال">${esc(sgCountry(r.country))}</span>` : '',
+          pl ? `<span><i class="fas ${pl[0]}"></i> ${pl[1]}</span>` : '',
+          dev ? `<span><i class="fas fa-mobile-screen"></i> ${esc(dev)}</span>` : '',
+          r.tz ? `<span dir="ltr" title="المنطقة الزمنية للجهاز"><i class="fas fa-clock"></i> ${esc(r.tz)}</span>` : '',
+          r.lang ? `<span title="لغة الجهاز"><i class="fas fa-globe"></i> ${esc(r.lang)}</span>` : '',
+          r.page ? `<span title="صفحة التسجيل" dir="ltr"><i class="fas fa-location-dot"></i> ${esc(r.page)}</span>` : '',
+          r.source ? `<span title="مصدر أول زيارة"><i class="fas fa-route"></i> ${esc(r.source)}</span>` : '',
+        ].filter(Boolean).join('');
+        return `<div class="card"${r.seen ? '' : ' style="border-color:var(--teal);box-shadow:0 0 0 2px var(--teal-s)"'}>
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+            <b dir="ltr" style="word-break:break-all"><a href="mailto:${esc(r.email)}" style="color:var(--navy);text-decoration:none">${esc(r.email || '—')}</a></b>
+            <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${r.seen ? '' : '<span class="badge new">جديد</span>'}<span class="badge ${r.confirmed_at ? 'done' : 'reviewing'}">${r.confirmed_at ? 'البريد مفعّل' : 'بانتظار التفعيل'}</span><span class="badge">${esc(SG_TYPE[r.account_type] || r.account_type || 'مستخدم')}</span><small style="color:var(--muted)">${sgTime(r.created_at)}</small></span></div>
+          ${(r.full_name || r.phone) ? `<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:14px;margin-top:6px">${r.full_name ? `<span><i class="fas fa-user"></i> ${esc(r.full_name)}</span>` : ''}${r.phone ? `<a href="tel:${esc(r.phone)}" dir="ltr">${esc(r.phone)}</a><a href="https://wa.me/${waNum(r.phone)}" target="_blank" rel="noopener">واتساب</a>` : ''}</div>` : ''}
+          ${bits ? `<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px">${bits}</div>` : '<div style="font-size:13px;color:var(--muted);margin-top:6px">سُجّل قبل تفعيل هذه الخاصية، فلا تتوفر بيانات الدولة والجهاز.</div>'}
+          ${r.seen ? '' : `<div style="margin-top:8px"><button class="btn sm soft" data-sgseen="${esc(r.user_id)}"><i class="fas fa-check"></i> مقروء</button></div>`}
+        </div>`;
+      }).join('');
+      box.querySelectorAll('[data-sgseen]').forEach((b) => b.onclick = async () => { await sb.from('aq_signups').update({ seen: true }).eq('user_id', b.dataset.sgseen); loadSignups(); signupCount(); });
+    }
+    // تنبيه فوري بكل تسجيل جديد ما دامت لوحة التحكم مفتوحة (Supabase Realtime)
+    function watchSignups() {
+      try {
+        sb.channel('aq-signups').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'aq_signups' }, (p) => {
+          const r = (p && p.new) || {};
+          const msg = 'مستخدم جديد: ' + (r.email || '') + (r.country ? ' — ' + sgCountry(r.country).trim() : '');
+          toast(msg); signupCount();
+          if (current === 'signups') loadSignups();
+          try { if ('Notification' in window && Notification.permission === 'granted') new Notification('أنا عقار — مستخدم جديد', { body: msg, icon: '/icons/anaaqar-logo-v5-192.png', tag: 'aq-signup-' + (r.user_id || '') }); } catch (e) {}
+        }).subscribe();
+      } catch (e) {}
+    }
+
     function wire() {
       $('secBack').onclick = (e) => { e.preventDefault(); location.hash = ''; };
       document.querySelectorAll('#chatFilter .pill').forEach((b) => b.onclick = () => { document.querySelectorAll('#chatFilter .pill').forEach((x) => x.classList.toggle('on', x === b)); chatFilter = b.dataset.f; loadThreads(); });
@@ -407,6 +484,9 @@
       const pills = (id, fn) => document.querySelectorAll('#' + id + ' .pill').forEach((b) => b.onclick = () => { document.querySelectorAll('#' + id + ' .pill').forEach((x) => x.classList.toggle('on', x === b)); fn(b.dataset.f); });
       pills('accFilter', (f) => { accFilter = f; loadAccounts(); }); pills('prjFilter', (f) => { prjFilter = f; loadProjects(); }); pills('buyFilter', (f) => { buyFilter = f; loadBuyers(); });
       $('cmpForm').onsubmit = createCampaign;
+      pills('sgFilter', (f) => { sgFilter = f; loadSignups(); });
+      $('sgSeen').onclick = async () => { const { error } = await sb.from('aq_signups').update({ seen: true }).eq('seen', false); if (error) return alert('تعذّر التحديث: ' + error.message); toast('تم'); loadSignups(); signupCount(); };
+      if ('Notification' in window && Notification.permission === 'default') { $('sgNotify').hidden = false; $('sgNotify').onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} $('sgNotify').hidden = true; }; }
       pills('carFilter', (f) => { carFilter = f; loadCars(); }); pills('bkFilter', (f) => { bkFilter = f; loadBookings(); });
       $('adForm').onsubmit = saveAd; $('adReset').onclick = () => fillAd(null);
       wireCrud('news'); wireCrud('offers'); wireCrud('tips');

@@ -3,6 +3,7 @@
 //   • طلب خدمة جديد (service_requests)
 //   • استفسار أو طلب معاينة على عقار (leads)
 //   • عقار جديد بانتظار المراجعة (properties)
+//   • مستخدم جديد سجّل في الموقع أو التطبيق (new_user — من supabase/new_user_alerts.sql)
 // يُستدعى من قاعدة البيانات (supabase/notify_triggers.sql) ويرسل عبر SMTP بريد Zoho.
 //
 // الإعدادات (Edge Functions → Secrets):
@@ -49,7 +50,36 @@ function row(label: string, value: unknown) {
   return `<tr><td style="padding:6px 10px;color:#64748b;white-space:nowrap;vertical-align:top">${esc(label)}</td><td style="padding:6px 10px;color:#0f172a;font-weight:600">${esc(value)}</td></tr>`;
 }
 
+// اسم الدولة بالعربية من رمزها (AE ← الإمارات العربية المتحدة)
+function countryName(code: unknown) {
+  const c = String(code ?? "").toUpperCase();
+  if (!/^[A-Z]{2}$/.test(c)) return "";
+  try { return new Intl.DisplayNames(["ar"], { type: "region" }).of(c) ?? c; } catch { return c; }
+}
+const PLATFORMS: Record<string, string> = { web: "الموقع (متصفح)", pwa: "تطبيق الويب المثبّت", android: "تطبيق أندرويد", ios: "تطبيق iOS", app: "التطبيق" };
+const DEVICES: Record<string, string> = { mobile: "جوال", tablet: "جهاز لوحي", desktop: "كمبيوتر" };
+const ACCOUNT_TYPES: Record<string, string> = { user: "مستخدم", broker: "وسيط فرد", office: "مكتب عقاري", developer: "مطوّر عقاري" };
+const dubaiTime = (v: unknown) => {
+  try { return new Date(String(v)).toLocaleString("ar-AE", { timeZone: "Asia/Dubai", dateStyle: "medium", timeStyle: "short" }) + " (بتوقيت دبي)"; } catch { return ""; }
+};
+
 function build(table: string, r: Record<string, unknown>) {
+  if (table === "new_user") {
+    const type = ACCOUNT_TYPES[String(r.account_type ?? "user")] ?? String(r.account_type ?? "");
+    const plat = PLATFORMS[String(r.platform ?? "")] ?? "";
+    const dev = [DEVICES[String(r.device ?? "")] ?? "", r.os].filter(Boolean).join(" — ");
+    const ctry = countryName(r.country);
+    return {
+      subject: `👤 مستخدم جديد: ${r.email ?? ""}${ctry ? " — " + ctry : ""}`,
+      title: `مستخدم جديد في أنا عقار${plat ? " عبر " + plat : ""}`,
+      rows: row("البريد", r.email) + row("الاسم", r.full_name) + row("الهاتف", r.phone) + row("نوع الحساب", type) +
+        row("الدولة (من الاتصال)", ctry) + row("المنطقة الزمنية للجهاز", r.tz) + row("سُجّل عبر", plat) + row("الجهاز", dev) +
+        row("لغة الجهاز", r.lang) + row("صفحة التسجيل", r.page) + row("مصدر أول زيارة", r.source) +
+        row("طريقة الدخول", r.provider === "email" ? (r.method === "otp" ? "رمز على البريد" : "بريد وكلمة مرور") : r.provider) +
+        row("وقت التسجيل", dubaiTime(r.created_at)) + row("حالة البريد", r.confirmed_at ? "مفعّل" : "بانتظار التفعيل"),
+      link: `${SITE}/admin/index.html#s-signups`,
+    };
+  }
   if (table === "service_requests") {
     const svc = SERVICE_NAMES[String(r.service)] ?? String(r.service ?? "");
     return {
@@ -132,7 +162,7 @@ Deno.serve(async (req) => {
   let payload: { table?: string; record?: Record<string, unknown> };
   try { payload = await req.json(); } catch { return new Response("Bad request", { status: 400 }); }
   const table = String(payload.table ?? "");
-  if (!["service_requests", "leads", "properties", "service_providers", "chat_messages", "reports", "projects", "buyer_requests"].includes(table) || !payload.record) {
+  if (!["service_requests", "leads", "properties", "service_providers", "chat_messages", "reports", "projects", "buyer_requests", "new_user"].includes(table) || !payload.record) {
     return new Response("Ignored", { status: 200 });
   }
 
