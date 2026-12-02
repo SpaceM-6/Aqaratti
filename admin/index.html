@@ -353,7 +353,15 @@
     const sb = supabaseClient;
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (t) => { try { return new Date(t).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } };
-    const waNum = (p) => String(p || '').replace(/\D/g, '').replace(/^0/, '971');
+    // رقم واتساب دولي: 00 أو + تبقى كما هي، والجوال المصري 01xxxxxxxxx ← 20، والجوال الخليجي 05xxxxxxxx ← 971 (أو 966 إن كانت الدولة السعودية)
+    const waNum = (p, cc) => {
+      let d = String(p || '').replace(/\D/g, '');
+      if (d.startsWith('00')) return d.slice(2);
+      if (/^01[0125]\d{8}$/.test(d)) return '20' + d.slice(1);
+      if (/^05\d{8}$/.test(d)) return (cc === 'SA' ? '966' : '971') + d.slice(1);
+      if (d.startsWith('0')) return '971' + d.slice(1);
+      return d;
+    };
     const toast = (m) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); };
     const setupMsg = (e) => /does not exist|schema cache|relation/.test((e && e.message) || '') ? 'هذا القسم يحتاج تشغيل ملفي supabase/engagement.sql و supabase/portal.sql أولًا.' : 'تعذّر التحميل: ' + esc(e && e.message);
 
@@ -457,7 +465,7 @@
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
             <b dir="ltr" style="word-break:break-all"><a href="mailto:${esc(r.email)}" style="color:var(--navy);text-decoration:none">${esc(r.email || '—')}</a></b>
             <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${r.seen ? '' : '<span class="badge new">جديد</span>'}<span class="badge ${r.confirmed_at ? 'done' : 'reviewing'}">${r.confirmed_at ? 'البريد مفعّل' : 'بانتظار التفعيل'}</span><span class="badge">${esc(SG_TYPE[r.account_type] || r.account_type || 'مستخدم')}</span><small style="color:var(--muted)">${sgTime(r.created_at)}</small></span></div>
-          ${(r.full_name || r.phone) ? `<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:14px;margin-top:6px">${r.full_name ? `<span><i class="fas fa-user"></i> ${esc(r.full_name)}</span>` : ''}${r.phone ? `<a href="tel:${esc(r.phone)}" dir="ltr">${esc(r.phone)}</a><a href="https://wa.me/${waNum(r.phone)}" target="_blank" rel="noopener">واتساب</a>` : ''}</div>` : ''}
+          ${(r.full_name || r.phone) ? `<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:14px;margin-top:6px">${r.full_name ? `<span><i class="fas fa-user"></i> ${esc(r.full_name)}</span>` : ''}${r.phone ? `<a href="tel:${esc(r.phone)}" dir="ltr">${esc(r.phone)}</a><a href="https://wa.me/${waNum(r.phone, r.country)}" target="_blank" rel="noopener">واتساب</a>` : ''}</div>` : ''}
           ${bits ? `<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px">${bits}</div>` : '<div style="font-size:13px;color:var(--muted);margin-top:6px">سُجّل قبل تفعيل هذه الخاصية، فلا تتوفر بيانات الدولة والجهاز.</div>'}
           ${r.seen ? '' : `<div style="margin-top:8px"><button class="btn sm soft" data-sgseen="${esc(r.user_id)}"><i class="fas fa-check"></i> مقروء</button></div>`}
         </div>`;
