@@ -237,6 +237,17 @@ window.aqConsentAccepted = function () {
   return { terms_accepted_at: new Date().toISOString(), terms_version: '2026-11' };
 };
 
+// ==================== 💬 رقم واتساب دولي ====================
+// 00 أو + تبقى كما هي، والجوال المصري 01xxxxxxxxx ← 20، والجوال الخليجي 05xxxxxxxx ← 971 (أو 966 للسعودية)، وأي رقم محلي آخر يبدأ بـ 0 ← 971.
+window.aqWaNumber = function (p, cc) {
+  const d = String(p || '').replace(/\D/g, '');
+  if (d.startsWith('00')) return d.slice(2);
+  if (/^01[0125]\d{8}$/.test(d)) return '20' + d.slice(1);
+  if (/^05\d{8}$/.test(d)) return (cc === 'SA' ? '966' : '971') + d.slice(1);
+  if (d.startsWith('0')) return '971' + d.slice(1);
+  return d;
+};
+
 // ==================== 🆕 بيانات التسجيل لتنبيه الإدارة ====================
 // تُرسل مع إنشاء الحساب فقط (options.data.signup) ويقرؤها trigger قاعدة البيانات (supabase/new_user_alerts.sql).
 // الدولة تُعرف من شبكة الاتصال عبر Cloudflare (/cdn-cgi/trace)؛ لا يُرسل عنوان IP ولا الموقع الدقيق.

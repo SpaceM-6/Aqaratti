@@ -30,7 +30,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <script src="currency.js?v=3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="supabase-client.js?v=126"></script>
+  <script src="supabase-client.js?v=127"></script>
 
   <!-- 🌐 دعم ترجمة الموقع: نفس لغة الموقع المختارة من الصفحة الرئيسية تُطبَّق هنا تلقائياً -->
   <script type="text/javascript">
@@ -1085,7 +1085,7 @@
       const ref = getSavedAffiliateRef();
       const title = document.getElementById('propTitle').innerText;
       const text = `مرحباً بك، أود الاستفسار عن العقار: (${title}) - كود المرجع: ${ref}`;
-      window.open(`https://api.whatsapp.com/send?phone=${currentBrokerPhone.replace(/^0/, '971')}&text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+      window.open(`https://api.whatsapp.com/send?phone=${aqWaNumber(currentBrokerPhone)}&text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
     }
 
     async function handleEmailSubmit(e) {
@@ -1284,7 +1284,7 @@
       document.getElementById('modalPhoneVal').innerText = currentBrokerPhone;
       document.getElementById('directCallAnchor').href = `tel:${currentBrokerPhone}`;
       // لا رقم حقيقي للمعلن ← نخفي أزرار الاتصال/واتساب ونوجّه الزائر لنموذج الاستفسار بدل رقم وهمي
-      const waNum = currentBrokerPhone.replace(/\D/g, '').replace(/^0/, '971');
+      const waNum = aqWaNumber(currentBrokerPhone);
       const mobCall = document.getElementById('mobCallBtn'), mobWa = document.getElementById('mobWaBtn');
       if (currentBrokerPhone) {
         if (mobCall) mobCall.href = `tel:${currentBrokerPhone}`;
@@ -1328,7 +1328,7 @@
         window.aqRevealRender = function (kind, c, btn) {
           const ph = String(c.phone || '').replace(/[^\d+]/g, '');
           if (!ph) return '';
-          const wa = ph.replace(/^\+/, '').replace(/^00/, '');
+          const wa = aqWaNumber(ph);
           const who = c.agent ? ' — ' + String(c.agent).replace(/[<>&"']/g, '') : '';
           if (btn.classList.contains('btn-mob-call')) return `<a href="tel:${ph}" class="btn-mobile-contact btn-mob-call" style="flex:1"><i class="fas fa-phone"></i> <span dir="ltr">${ph}</span></a><a href="https://api.whatsapp.com/send?phone=${wa}" target="_blank" rel="noopener" class="btn-mobile-contact btn-mob-wa" style="flex:1"><i class="fab fa-whatsapp"></i> واتساب</a>`;
           return `<a href="tel:${ph}" class="btn-broker-action btn-call-bg" style="text-decoration:none"><i class="fas fa-phone-alt"></i> <span dir="ltr">${ph}</span>${who}</a><a href="https://api.whatsapp.com/send?phone=${wa}" target="_blank" rel="noopener" class="btn-broker-action btn-whatsapp-bg" style="text-decoration:none"><i class="fab fa-whatsapp" style="font-size:16px;"></i> واتساب</a>`;
@@ -1484,7 +1484,7 @@
 
       closeModal('inspectorModal');
       if (currentBrokerPhone) {
-        window.open(`https://api.whatsapp.com/send?phone=${currentBrokerPhone.replace(/\D/g, '').replace(/^0/, '971')}&text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+        window.open(`https://api.whatsapp.com/send?phone=${aqWaNumber(currentBrokerPhone)}&text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
       } else if (viewingError) {
         alert(aqIsRateLimited(viewingError) ? AQ_RATE_LIMIT_MSG : 'تعذر إرسال طلب المعاينة حاليًا، حاول مرة أخرى بعد قليل.');
       } else {

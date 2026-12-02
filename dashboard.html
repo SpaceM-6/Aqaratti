@@ -21,7 +21,7 @@
     <!-- خط كايرو الفخم -->
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-    <script src="supabase-client.js?v=126"></script>
+    <script src="supabase-client.js?v=127"></script>
 
     <!-- 🌐 دعم ترجمة الموقع: نفس لغة الموقع المختارة من الصفحة الرئيسية تُطبَّق هنا تلقائياً -->
     <script type="text/javascript">
@@ -190,7 +190,7 @@
         let myLeadsCache = [];
 
         function leadRowHTML(lead) {
-            const waPhone = (lead.buyer_phone || '').replace(/^0/, '971').replace(/\D/g, '');
+            const waPhone = aqWaNumber(lead.buyer_phone);
             const dateText = lead.created_at ? new Date(lead.created_at).toLocaleDateString('ar-AE') : '-';
             return `
                 <tr data-lead-name="${(lead.buyer_name || '').toLowerCase()}">
