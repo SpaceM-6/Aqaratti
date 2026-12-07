@@ -174,6 +174,7 @@ function normalizeItem(r) {
     furnishing: /^yes$|^furnished$|fully/.test(furn) ? 'furnished' : /part|semi/.test(furn) ? 'partly' : /^no$|unfurnished/.test(furn) ? 'unfurnished' : null,
     completion: /off.?plan|under|^yes$/.test(comp) ? 'off_plan' : /complet|ready|^no$/.test(comp) ? 'ready' : null,
     permit: txt(pick(f, ['permitnumber', 'dtcmpermit', 'permit', 'trakheesipermit', 'madhmounpermit', 'rerapermit'])).replace(/[^\w/-]/g, '').slice(0, 60),
+    permitQr: (/^https:\/\/\S+$/.exec(txt(pick(f, ['permitqr', 'qrcode', 'qr', 'qrcodeurl', 'trakheesiqr', 'permitqrcode']))) || [''])[0].slice(0, 500),
     developer: cleanText(txt(pick(f, ['developer', 'developername'])), 120),
     agentName: cleanText(txt(agent.name || pick(f, ['listingagent', 'agentname', 'contactname'])), 80),
     agentPhone: txt(agent.phone || pick(f, ['listingagentphone', 'agentphone', 'contactnumber', 'contactphone'])).replace(/[^\d+]/g, '').slice(0, 20),
@@ -260,6 +261,7 @@ function buildRow(it, { areas = [], agencyName = '' } = {}) {
     furnishing: it.furnishing,
     completion_status: it.completion === 'off_plan' ? 'off_plan' : (it.completion === 'ready' ? 'ready' : null),
     permit_number: it.permit || null,
+    permit_qr_url: it.permit && it.permitQr ? it.permitQr : null,
     developer_name: it.developer || null,
     is_golden: it.deal === 'sale' && (it.price || 0) >= 2000000,
   };
@@ -270,6 +272,8 @@ function validate(it) {
   if (!it.price || it.price < 1000 || it.price > 2e9) return 'price';
   if (!CITY_AR[(it.city || '').toLowerCase().trim()]) return 'city';
   if (it.photos.length < 3) return 'photos';
+  // دبي: لا يُنشر إعلان بلا رقم تصريح من دائرة الأراضي والأملاك (Trakheesi)
+  if (CITY_AR[(it.city || '').toLowerCase().trim()] === 'دبي' && !it.permit) return 'permit';
   return null;
 }
 

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/css/fa/fa.css?v=2">
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="../supabase-client.js?v=128"></script>
+  <script src="../supabase-client.js?v=129"></script>
   <style>
     :root { --teal:#00857a; --navy:#192038; --muted:#64748b; --line:#e5e7eb; --bg:#f4f6f9; }
     * { box-sizing: border-box; }
@@ -81,6 +81,17 @@
       <div class="stat"><span>مرفوضة</span><b id="stRejected">—</b></div>
     </div>
 
+    <!-- مفتاح الإعلانات التجريبية (properties.json): يُخفيها يوم الإطلاق دون حذفها -->
+    <div class="stat" style="margin:0 0 14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between">
+      <span style="font-weight:800">الإعلانات التجريبية على الموقع</span>
+      <select id="demoMode" style="padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font:inherit; font-weight:700">
+        <option value="auto">تلقائي: تظهر حتى يصل الحقيقي إلى ٥٠</option>
+        <option value="hide">مخفية الآن (وضع الإطلاق)</option>
+        <option value="show">ظاهرة دائمًا</option>
+      </select>
+      <small id="demoModeMsg" style="flex-basis:100%; color:#64748b">تُخفى الإعلانات التجريبية عن الزوار دون أن تُحذف، ويمكن إعادتها في أي وقت. يسري التغيير خلال دقائق.</small>
+    </div>
+
     <div class="filters" id="filters">
       <button class="pill active" data-f="pending">بانتظار المراجعة</button>
       <button class="pill" data-f="approved">المعتمدة</button>
@@ -115,9 +126,24 @@
       document.getElementById('stRejected').innerText = r;
       const limit = typeof AQ_DEMO_HIDE_AT === 'number' ? AQ_DEMO_HIDE_AT : 50;
       document.getElementById('stBar').style.width = Math.min(100, a / limit * 100) + '%';
-      document.getElementById('stDemo').innerText = a >= limit
-        ? 'العقارات التجريبية مخفية الآن ✅'
-        : `تختفي العقارات التجريبية عند ${limit} (بقي ${limit - a})`;
+      const { data: dm } = await supabaseClient.from('aq_public_settings').select('value').eq('key', 'demo_listings').maybeSingle();
+      const mode = (dm && dm.value) || 'auto';
+      const sel = document.getElementById('demoMode');
+      if (sel) {
+        sel.value = mode;
+        sel.onchange = async () => {
+          const v = sel.value;
+          const { error } = await supabaseClient.from('aq_public_settings').upsert({ key: 'demo_listings', value: v, updated_at: new Date().toISOString() });
+          document.getElementById('demoModeMsg').textContent = error
+            ? (/does not exist|schema cache/.test(error.message || '') ? 'هذا المفتاح يحتاج تشغيل ملف supabase/launch_readiness.sql أولًا.' : 'تعذّر الحفظ: ' + error.message)
+            : 'تم الحفظ ✅ يسري التغيير على الزوار خلال دقائق.';
+          try { sessionStorage.removeItem('aq_demo_visible'); } catch (e) {}
+          loadStats();
+        };
+      }
+      document.getElementById('stDemo').innerText = mode === 'hide' ? 'العقارات التجريبية مخفية الآن (وضع الإطلاق) ✅'
+        : mode === 'show' ? 'العقارات التجريبية ظاهرة دائمًا'
+        : a >= limit ? 'العقارات التجريبية مخفية الآن ✅' : `تختفي العقارات التجريبية عند ${limit} (بقي ${limit - a})`;
     }
 
     function cardHTML(p) {

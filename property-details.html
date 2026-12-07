@@ -30,7 +30,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <script src="currency.js?v=3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="supabase-client.js?v=128"></script>
+  <script src="supabase-client.js?v=129"></script>
 
   <!-- 🌐 دعم ترجمة الموقع: نفس لغة الموقع المختارة من الصفحة الرئيسية تُطبَّق هنا تلقائياً -->
   <script type="text/javascript">
@@ -624,6 +624,15 @@
           <div class="main-price-text" id="propPrice" data-price-aed="645000">AED 645,000</div>
           <h1 class="property-sub-title" id="propTitle">جاري تحميل بيانات العقار...</h1>
           <p id="propSubline" style="color:var(--primary-turquoise); font-weight:800; font-size:12px;" hidden></p>
+          <!-- تصريح الإعلان من دائرة الأراضي والأملاك (Trakheesi): يظهر بوضوح كما تشترط الدائرة -->
+          <div id="permitCard" style="display:none; align-items:center; gap:12px; margin-top:10px; padding:10px 12px; border:1px solid #a7f3d0; background:#ecfdf5; border-radius:12px;">
+            <img id="permitQrImg" alt="رمز QR لتصريح الإعلان" width="72" height="72" style="width:72px; height:72px; border-radius:8px; background:#fff; object-fit:contain; flex:0 0 72px;" hidden>
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:900; color:#047857; font-size:13px;"><i class="fas fa-shield-halved"></i> إعلان بتصريح من دائرة الأراضي والأملاك</div>
+              <div style="font-size:13px; color:#334155; margin-top:2px;">رقم التصريح: <b dir="ltr" id="permitCardNum"></b></div>
+              <div id="permitQrHint" style="font-size:11px; color:#64748b; margin-top:2px;" hidden>امسح الرمز بتطبيق Dubai REST للتحقق من التصريح.</div>
+            </div>
+          </div>
         </div>
 
         <div class="quick-specs-bar">
@@ -1252,6 +1261,15 @@
         if (property.permitNumber) {
           document.getElementById('permitRow').style.display = '';
           document.getElementById('permitNumberText').innerText = property.permitNumber;
+          const pc = document.getElementById('permitCard');
+          if (pc) {
+            pc.style.display = 'flex';
+            document.getElementById('permitCardNum').innerText = property.permitNumber;
+            if (property.permitQrUrl) {
+              const qi = document.getElementById('permitQrImg'); qi.src = property.permitQrUrl; qi.hidden = false;
+              document.getElementById('permitQrHint').hidden = false;
+            }
+          }
         }
         const descEl = document.getElementById('propFullDesc');
         if (descEl && property.description) descEl.innerText = property.description;

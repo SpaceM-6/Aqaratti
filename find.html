@@ -20,7 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/aq-pages.css?v=118">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="supabase-client.js?v=128"></script>
+  <script src="supabase-client.js?v=129"></script>
   <script src="currency.js?v=3"></script>
   <script src="js/aq-public.js?v=134"></script>
   <script src="js/aq-areas.js?v=118"></script>
@@ -98,7 +98,7 @@
           (async () => {
             let rows = [];
             if (sb) { try { const r = await sb.from('properties').select('id,title,price_aed,city,image_urls,deal_type,rent_period').eq('status', 'approved').or(`title.ilike.${like(raw)},title.ilike.${like(term)},city.ilike.${like(term)},description.ilike.${like(raw)}`).limit(12); rows = (r.data || []).map((p) => ({ url: (p.rent_period === 'daily' ? 'stay.html?id=sb-' : 'property-details.html?id=sb-') + p.id, t: p.title, s: [money(p.price_aed), p.city].filter(Boolean).join(' · '), img: (p.image_urls || [])[0] })); } catch (e) {} }
-            try { const j = await (await fetch('properties.json', { cache: 'force-cache' })).json(); const list = Array.isArray(j) ? j : (j.properties || []);
+            try { if (typeof aqDemoListingsVisible === 'function' && !(await aqDemoListingsVisible())) throw 0; const j = await (await fetch('properties.json', { cache: 'force-cache' })).json(); const list = Array.isArray(j) ? j : (j.properties || []);
               list.map((p) => [p, hit([p.title, p.city, p.location, p.address, p.propertyType].join(' '))]).filter((x) => x[1] >= Math.min(2, W.length)).sort((a, b) => b[1] - a[1]).slice(0, 12 - rows.length)
                 .forEach(([p]) => rows.push({ url: 'property-details.html?id=' + encodeURIComponent(p.id), t: p.title, s: [money(p.priceAED || p.price_aed), p.city].filter(Boolean).join(' · '), img: p.image || (p.imagesList || [])[0] })); } catch (e) {}
             return rows.length ? grp('fa-building', 'عقارات', `<div class="rs">${rows.map((x) => `<a class="r" href="${esc(x.url)}">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : ''}<span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></a>`).join('')}</div>`, `<a class="more" href="listings.html?q=${encodeURIComponent(q)}">كل العقارات المطابقة ←</a>`) : '';

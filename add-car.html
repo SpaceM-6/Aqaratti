@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/aq-pages.css?v=118">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="supabase-client.js?v=128"></script>
+  <script src="supabase-client.js?v=129"></script>
   <script src="currency.js?v=3"></script>
   <script src="js/aq-cars.js?v=134"></script>
   <style>
@@ -60,6 +60,7 @@
         <div class="fg"><label>كلمة المرور</label><input id="aPass" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" dir="ltr"></div>
         ${mode === 'login' || !window.aqConsentBox ? '' : aqConsentBox('carTerms')}
         <button class="btn btn-teal" style="width:100%">${mode === 'login' ? 'دخول' : 'إنشاء الحساب'}</button>
+        ${mode === 'login' ? '<p style="text-align:center;margin:8px 0 0"><a href="reset-password.html?back=%2Fadd-car.html" style="font-weight:800;color:#00857a;text-decoration:none">نسيت كلمة المرور؟</a></p>' : ''}
         <p class="hint" id="aMsg" style="margin:10px 0 0"></p>
         <p style="text-align:center;margin:12px 0 0"><button type="button" class="btn btn-ghost sm" id="sw">${mode === 'login' ? 'ليس لديك حساب؟ أنشئ حسابًا' : 'لديك حساب؟ سجّل الدخول'}</button></p></form>`;
       $('sw').onclick = () => authView(mode === 'login' ? 'signup' : 'login');

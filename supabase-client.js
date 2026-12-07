@@ -155,15 +155,35 @@ function aqIsRateLimited(err) {
   return !!err && /rate_limited/i.test(String(err.message || err.details || err.hint || err));
 }
 
-// ==================== 🧪 العقارات التجريبية: تختفي تلقائياً عند وصول 50 عقاراً حقيقياً معتمداً ====================
+// ==================== 🧪 العقارات التجريبية ====================
+// يتحكم فيها مفتاح «الإعلانات التجريبية» في لوحة التحكم (aq_public_settings.demo_listings):
+//   auto = تظهر حتى يصل عدد العقارات الحقيقية المعتمدة إلى 50 · hide = مخفية (يوم الإطلاق) · show = ظاهرة دائمًا
 const AQ_DEMO_HIDE_AT = 50;
+let _aqDemoModeP = null;
+function aqDemoMode() {
+  if (!_aqDemoModeP) _aqDemoModeP = (async () => {
+    try {
+      const { data, error } = await supabaseClient.from('aq_public_settings').select('value').eq('key', 'demo_listings').maybeSingle();
+      if (!error && data && ['auto', 'hide', 'show'].includes(data.value)) return data.value;
+    } catch (e) {}
+    return 'auto';
+  })();
+  return _aqDemoModeP;
+}
+// هل تُعرض الإعلانات التجريبية، إذا كان عدد العقارات الحقيقية المعتمدة معروفًا مسبقًا
+async function aqDemoVisibleFor(realCount) {
+  const mode = await aqDemoMode();
+  return mode === 'show' ? true : mode === 'hide' ? false : (realCount || 0) < AQ_DEMO_HIDE_AT;
+}
 async function aqDemoListingsVisible() {
   try {
     const cached = sessionStorage.getItem('aq_demo_visible');
     if (cached) { const c = JSON.parse(cached); if (Date.now() - c.t < 10 * 60 * 1000) return c.v; }
   } catch (e) {}
   let visible = true;
-  try {
+  const mode = await aqDemoMode();
+  if (mode !== 'auto') visible = mode === 'show';
+  else try {
     const { count, error } = await supabaseClient.from('properties')
       .select('id', { count: 'exact', head: true }).eq('status', 'approved');
     if (!error) visible = (count || 0) < AQ_DEMO_HIDE_AT;
@@ -349,6 +369,7 @@ function mapSupabasePropertyToAnaAqar(row) {
     description: row.description,
     isVerified: !!row.license_number,
     permitNumber: row.permit_number || null,
+    permitQrUrl: /^https:\/\//.test(row.permit_qr_url || '') ? row.permit_qr_url : null,
     completionStatus: row.completion_status || null,
     noCommission: row.no_commission === true,
     hasOffer: row.has_offer === true,
@@ -424,7 +445,11 @@ async function aqIsSignedIn() {
   window.__aqAnon = !_aqSignedIn;
   return _aqSignedIn;
 }
-try { supabaseClient.auth.onAuthStateChange((ev, session) => { _aqSignedIn = !!session; }); } catch (e) {}
+try { supabaseClient.auth.onAuthStateChange((ev, session) => {
+  _aqSignedIn = !!session;
+  // رابط استعادة كلمة المرور إن فتح صفحة أخرى غير صفحة الاستعادة: ننقله إليها لعرض نموذج كلمة المرور الجديدة
+  if (ev === 'PASSWORD_RECOVERY' && !/reset-password\.html$/.test(location.pathname)) location.replace('/reset-password.html?type=recovery');
+}); } catch (e) {}
 async function aqProfileCols() { return (await aqIsSignedIn()) ? 'full_name, agency, phone, whatsapp, avatar_url' : 'full_name, agency, avatar_url'; }
 function aqMarkLocked(list) { if (_aqSignedIn === false) list.forEach((p) => { if (p && p.broker) p.broker.locked = true; }); return list; }
 // زر «سجّل لإظهار الرقم»: يفتح التسجيل في الرئيسية ثم يعيد الزائر لنفس الصفحة

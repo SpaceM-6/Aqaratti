@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <script src="currency.js?v=3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="supabase-client.js?v=128"></script>
+  <script src="supabase-client.js?v=129"></script>
   <script src="js/aq-ai.js?v=134" defer></script>
 
   <!-- 🌐 دعم ترجمة الموقع: نفس لغة الموقع المختارة من الصفحة الرئيسية تُطبَّق هنا تلقائياً -->
@@ -470,6 +470,10 @@
           <div class="form-group">
             <label>رقم تصريح الإعلان من دائرة الأراضي (Trakheesi) <span id="permitRequiredMark" style="color:#dc2626;">*</span></label>
             <input type="text" id="permitNumberInput" inputmode="numeric" maxlength="30" placeholder="مثال: 7112345678">
+          </div>
+          <div class="form-group">
+            <label>صورة رمز QR الخاص بالتصريح (اختياري)</label>
+            <input type="file" id="permitQrInput" accept="image/png,image/jpeg,image/webp">
           </div>
         </div>
         <p id="permitHint" style="font-size:11px; color:#94a3b8; margin-top:-8px; margin-bottom:10px;">
@@ -1168,6 +1172,15 @@
       return urls;
     }
 
+    // 🔳 صورة رمز QR الرسمي لتصريح الإعلان (كما تصدره منصة Trakheesi) — اختيارية
+    async function uploadPermitQr(userId) {
+      const f = (document.getElementById('permitQrInput') || {}).files?.[0];
+      if (!f || !/^image\//.test(f.type) || f.size > 3 * 1024 * 1024) return null;
+      const path = `${userId}/permit-qr-${Date.now()}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`;
+      const { error } = await supabaseClient.storage.from('property-images').upload(path, f, { contentType: f.type });
+      return error ? null : supabaseClient.storage.from('property-images').getPublicUrl(path).data.publicUrl;
+    }
+
     async function handlePropertySubmit(e) {
       e.preventDefault();
       if (!aqValidateAll()) return;
@@ -1242,6 +1255,7 @@
         lat: document.getElementById('propLatInput').value ? parseFloat(document.getElementById('propLatInput').value) : null,
         lng: document.getElementById('propLngInput').value ? parseFloat(document.getElementById('propLngInput').value) : null,
         permit_number: permitValue || null,
+        permit_qr_url: permitValue ? await uploadPermitQr(user.id) : null,
         completion_status: document.getElementById('completionStatusInput').value,
         no_commission: document.getElementById('noCommissionInput').checked,
         has_offer: document.getElementById('hasOfferInput').checked,
@@ -1282,7 +1296,7 @@
 
       // احتياط: إن لم تُضف الأعمدة الجديدة بعد في قاعدة البيانات (supabase/property_listing_fields.sql)،
       // يُحذف العمود غير الموجود ويُعاد الحفظ بدل أن يفشل نشر الإعلان كله (ورقم التصريح يُحفظ داخل الوصف).
-      const OPTIONAL_COLUMNS = ['permit_number', 'completion_status', 'no_commission', 'has_offer', 'offer_text', 'subscription_plan', 'trial_ends_at', 'unit_type', 'furnishing', 'sea_access', 'is_luxury', 'amenities', 'nearby', 'image_hashes', 'rent_period', 'stay_category', 'nightly_price', 'max_guests', 'beds', 'min_nights', 'cleaning_fee', 'tourism_fee', 'vat_pct', 'weekly_discount', 'monthly_discount', 'instant_book', 'cancellation_policy', 'house_rules', 'check_in_time', 'check_out_time', 'holiday_permit', 'accessibility', 'area', 'developer_name', 'tour_url', 'floor_plan_urls'];
+      const OPTIONAL_COLUMNS = ['permit_number', 'permit_qr_url', 'completion_status', 'no_commission', 'has_offer', 'offer_text', 'subscription_plan', 'trial_ends_at', 'unit_type', 'furnishing', 'sea_access', 'is_luxury', 'amenities', 'nearby', 'image_hashes', 'rent_period', 'stay_category', 'nightly_price', 'max_guests', 'beds', 'min_nights', 'cleaning_fee', 'tourism_fee', 'vat_pct', 'weekly_discount', 'monthly_discount', 'instant_book', 'cancellation_policy', 'house_rules', 'check_in_time', 'check_out_time', 'holiday_permit', 'accessibility', 'area', 'developer_name', 'tour_url', 'floor_plan_urls'];
       let rowToSave = { ...propertyRow };
       let { error } = await supabaseClient.from('properties').insert(rowToSave);
       for (let attempt = 0; error && attempt < OPTIONAL_COLUMNS.length; attempt++) {

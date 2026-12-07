@@ -962,7 +962,7 @@ function renderPropertiesPage(list) {
       let jsonProperties = [];
       const supabaseProperties = await fetchApprovedSupabaseProperties();
       // العقارات التجريبية تُعرض فقط إلى أن يصل عدد العقارات الحقيقية المعتمدة إلى 50
-      demoListingsVisible = supabaseProperties.length < AQ_DEMO_HIDE_AT;
+      demoListingsVisible = typeof aqDemoVisibleFor === 'function' ? await aqDemoVisibleFor(supabaseProperties.length) : supabaseProperties.length < AQ_DEMO_HIDE_AT;
       if (demoListingsVisible) {
         try {
           const response = await fetch('./properties.json?v=' + Date.now());
