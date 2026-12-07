@@ -34,6 +34,16 @@
   } catch (e) {}
 })();
 
+// ==================== 🇬🇧 الواجهة الإنجليزية (js/aq-en.js) ====================
+// إذا اختار الزائر الإنجليزية: ترجمة مراجعة للنصوص الأساسية وأسماء المناطق، والباقي تكمله الترجمة التلقائية.
+(function aqLoadEnglish() {
+  try {
+    if (localStorage.getItem('anaaqar_lang_code') !== 'en' || document.querySelector('script[src*="aq-en.js"]')) return;
+    document.documentElement.setAttribute('dir', 'ltr');
+    const s = document.createElement('script'); s.src = '/js/aq-en.js?v=1'; s.async = false; document.head.appendChild(s);
+  } catch (e) {}
+})();
+
 // ==================== 📱 التطبيق بعرض جوال ثابت ====================
 // إذا فعّل المستخدم «عرض موقع الكمبيوتر» في كروم، يفتح التطبيق المثبّت (PWA) بعرض كمبيوتر مصغّر
 // لأن كروم يتجاهل إعداد العرض في الصفحة. هنا نعيد للتطبيق تخطيط الجوال دائمًا:

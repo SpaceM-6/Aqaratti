@@ -1,0 +1,90 @@
+// يبني js/aq-en.js: القاموس (scripts/i18n-en-dict.mjs) + أسماء المناطق من js/aq-areas.js + أسماء أقسام الخدمات.
+// التشغيل: node scripts/build-i18n-en.mjs
+import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm';
+import { DICT, PATTERNS } from './i18n-en-dict.mjs';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ctx = { window: {}, console }; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/aq-areas.js'), 'utf8'), ctx);
+const dict = { ...DICT };
+for (const a of (ctx.window.AQAreas && ctx.window.AQAreas.AREAS) || []) if (a.ar && a.en && !dict[a.ar]) dict[a.ar] = a.en;
+const out = `/* ⚠️ ملف مُولَّد: عدّل scripts/i18n-en-dict.mjs ثم شغّل node scripts/build-i18n-en.mjs
+   الواجهة الإنجليزية لـ«أنا عقار»: ترجمة مراجعة للنصوص الأساسية وأسماء المناطق، تُطبَّق حين تكون لغة الموقع الإنجليزية.
+   ما لا يوجد في القاموس تترجمه أداة الترجمة التلقائية كما كان. */
+(function () {
+  'use strict';
+  if (window.__aqEn) return; window.__aqEn = 1;
+  const D = new Map(Object.entries(${JSON.stringify(dict)}));
+  const P = [${PATTERNS.map(([r, s]) => `[${r.toString()}, ${JSON.stringify(s)}]`).join(', ')}];
+  const AR = /[\\u0600-\\u06FF]/;
+  const norm = (t) => t.replace(/\\s+/g, ' ').trim();
+  function tr(t) {
+    const k = norm(t); if (!k || !AR.test(k)) return null;
+    let r = null;
+    if (D.has(k)) r = D.get(k);
+    else for (const [re, rep] of P) if (re.test(k)) { r = k.replace(re, rep); break; }
+    if (r == null) {
+      // تركيب: «دبي (573)» و«دبي · فيلا» و«2 غرف · 2 حمام»
+      let m = k.match(/^(.+?) \\(([\\d,]+)\\)$/);
+      if (m) { const b = tr(m[1]) || (AR.test(m[1]) ? null : m[1]); if (b) r = b + ' (' + m[2] + ')'; }
+      else if (k.includes(' · ')) {
+        const parts = k.split(' · ').map((x) => tr(x) || (AR.test(x) ? null : x));
+        if (parts.every((x) => x != null)) r = parts.join(' · ');
+      } else if (/ ·$/.test(k)) { const b = tr(k.slice(0, -2)); if (b) r = b + ' ·'; }
+    }
+    return r != null && r !== k && !AR.test(r) ? r : null;
+  }
+  function textNode(n) {
+    const v = n.nodeValue; const r = tr(v); if (r == null) return;
+    const lead = v.match(/^\\s*/)[0], trail = v.match(/\\s*$/)[0];
+    const nv = lead + r + trail; if (nv !== v) n.nodeValue = nv;
+  }
+  const ATTRS = ['placeholder', 'title', 'aria-label'];
+  function el(e) {
+    if (e.closest && e.closest('script,style,[contenteditable="true"],.notranslate')) return;
+    for (const a of ATTRS) { const v = e.getAttribute && e.getAttribute(a); if (v) { const r = tr(v); if (r != null) e.setAttribute(a, r); } }
+    if (e.style) { if (e.style.textAlign === 'right') e.style.textAlign = 'left'; if (e.style.direction === 'rtl') e.style.direction = 'ltr'; }
+    if (e !== document.documentElement && e.getAttribute && e.getAttribute('dir') === 'rtl') e.setAttribute('dir', 'ltr');
+    if (e.tagName === 'INPUT' && (e.type === 'button' || e.type === 'submit') && e.value) { const r = tr(e.value); if (r != null) e.value = r; }
+  }
+  function walk(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { if (root.parentElement && !root.parentElement.closest('script,style,.notranslate')) textNode(root); return; }
+    if (root.nodeType !== 1) return;
+    el(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => n.nodeType === 1 && /^(SCRIPT|STYLE)$/.test(n.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
+    let n; while ((n = w.nextNode())) { if (n.nodeType === 3) textNode(n); else el(n); }
+  }
+  document.documentElement.setAttribute('lang', 'en'); document.documentElement.setAttribute('dir', 'ltr');
+  document.documentElement.classList.add('aq-en');
+  const t = document.querySelector('title'); if (t) { const r = tr(t.textContent.split('|')[0]); if (r) t.textContent = r + ' | AnaAqar'; }
+  const mo = new MutationObserver((ms) => {
+    for (const m of ms) {
+      if (m.type === 'characterData') textNode(m.target);
+      else if (m.type === 'attributes') el(m.target);
+      else m.addedNodes.forEach(walk);
+    }
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS.concat(['dir']) });
+  if (document.body) walk(document.body);
+  // قواعد CSS المكتوبة للعربية: محاذاة يمين واتجاه rtl ← يسار وltr
+  const flipped = new WeakSet();
+  function flipSheets() {
+    for (const sh of document.styleSheets) {
+      if (flipped.has(sh)) continue;
+      let rules; try { rules = sh.cssRules; } catch (e) { continue; }
+      flipped.add(sh);
+      (function f(list) { for (const r of list) {
+        if (r.style) { if (r.style.textAlign === 'right') r.style.textAlign = 'left'; if (r.style.direction === 'rtl') r.style.direction = 'ltr'; }
+        if (r.cssRules) f(r.cssRules);
+      } })(rules);
+    }
+  }
+  document.addEventListener('DOMContentLoaded', () => { walk(document.body); flipSheets(); });
+  window.addEventListener('load', flipSheets);
+  window.AQEn = { tr };
+})();
+`;
+fs.writeFileSync(path.join(ROOT, 'js/aq-en.js'), out);
+console.log('js/aq-en.js', Object.keys(dict).length, 'entries,', out.length, 'bytes');
