@@ -544,16 +544,25 @@
     parts.push(c.deal === 'rent' ? 'إيجار' : c.deal === 'sale' ? 'شراء' : 'عقارات');
     if (c.city) parts.push('في ' + c.city);
     if (c.keyword) parts.push('«' + c.keyword + '»');
+    if (c.place) parts.push('في ' + c.place);
+    if (c.beds && c.beds.length) parts.push(c.beds.map(function (b) { return b === '0' ? 'استوديو' : b + ' غرف'; }).join(' أو '));
+    if (c.min_price) parts.push('من ' + Number(c.min_price).toLocaleString('en-US'));
     if (c.max_price) parts.push('حتى ' + Number(c.max_price).toLocaleString('en-US') + ' درهم');
-    return parts.join(' ');
+    else if (c.min_price) parts.push('درهم');
+    return parts.join(' ').slice(0, 120);
   }
   function searchUrl(c) {
     var q = new URLSearchParams();
+    // بحث محفوظ من صفحة العقارات يعود إليها
+    if (c.src === 'listings') {
+      if (c.deal) q.set('deal', c.deal); if (c.min_price) q.set('min', c.min_price); if (c.max_price) q.set('max', c.max_price); if (c.keyword) q.set('q', c.keyword);
+      return 'listings.html?' + q.toString();
+    }
     if (c.tab) q.set('tab', c.tab); if (c.city) q.set('city', c.city); if (c.max_price) q.set('max', c.max_price); if (c.keyword) q.set('q', c.keyword);
     return 'index.html?' + q.toString() + '#search';
   }
-  function saveSearch() {
-    var c = currentCriteria(), name = criteriaName(c);
+  function saveSearch(custom) {
+    var c = (custom && typeof custom === 'object') ? custom : currentCriteria(), name = criteriaName(c);
     var local = LS.get('aq_saved_searches', []);
     if (!local.some(function (x) { return JSON.stringify(x.criteria) === JSON.stringify(c); })) {
       local.unshift({ id: 'l' + Date.now(), name: name, criteria: c, at: new Date().toISOString() });

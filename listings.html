@@ -62,7 +62,10 @@
     </div>
     <div id="prj"></div>
     <div data-aq-ads="listings" data-title="إعلانات"></div>
-    <div class="cnt" id="cnt"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div class="cnt" id="cnt"></div>
+      <button type="button" class="btn btn-soft" id="saveSearchBtn" style="min-height:40px"><i class="fas fa-bell"></i> احفظ هذا البحث ونبّهني</button>
+    </div>
     <div class="grid" id="list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     <div id="pager"></div>
     <div class="acts" style="justify-content:center;margin-top:22px"><a class="btn btn-soft" href="request.html"><i class="fas fa-paper-plane"></i> لم تجد ما تريد؟ اطلب عقارك</a><a class="btn btn-ghost" href="map.html"><i class="fas fa-map"></i> على الخريطة</a></div>
@@ -130,6 +133,15 @@
       $('list').querySelectorAll('[data-cmp]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const on = AQPublic.compare.toggle(b.dataset.cmp); if (on === null) return AQPublic.toast('يمكن مقارنة 4 عقارات كحد أقصى'); b.classList.toggle('on', on); AQPublic.toast(on ? 'أضيف للمقارنة — افتح «المقارنة» من القائمة' : 'أزيل من المقارنة'); });
     }
     const reset = () => { page = 1; AQPager.setUrl(1); draw(); };
+    // حفظ البحث: يصل المستخدمَ إشعار في الموقع وبريد يومي حين ينزل عقار مطابق (supabase/saved_search_digest.sql)
+    $('saveSearchBtn').onclick = () => {
+      if (!window.AQEngage || !AQEngage.saveSearch) return;
+      const S = window.AQFilters ? AQFilters.state() : {};
+      const c = { src: 'listings', deal: key === 'sale' || key === 'rent' ? key : $('deal').value, city: $('city').value, min_price: $('minPriceInput').value.trim(), max_price: $('maxPriceInput').value.trim(),
+        keyword: (qs.get('q') || '').trim(), place: S.place || '', beds: (S.beds || []).slice(), units: (S.units || []).slice() };
+      Object.keys(c).forEach((k) => { if (c[k] === '' || (Array.isArray(c[k]) && !c[k].length)) delete c[k]; });
+      AQEngage.saveSearch(c);
+    };
     ['deal', 'city', 'minPriceInput', 'maxPriceInput'].forEach((id) => $(id).addEventListener('change', reset));
     $('sort').onchange = () => { AQAI.setSort($('sort').value); reset(); };
     Promise.all([AQPublic.loadListings(), ['off_plan', 'under_construction'].includes(key) ? AQPublic.loadProjects() : []]).then(([l, prj]) => {
@@ -143,7 +155,7 @@
     });
   })();
   </script>
-  <script src="js/aq-engage.js?v=123" defer></script>
+  <script src="js/aq-engage.js?v=124" defer></script>
   <script src="js/aq-back.js?v=118" defer></script>
   <script src="js/aq-ads.js?v=134" defer></script>
   <script>document.addEventListener('DOMContentLoaded', () => window.AQAds && AQAds.bottomNav(''));</script>
