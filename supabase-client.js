@@ -104,6 +104,61 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// ==================== 🛡️ حماية التسجيل والدخول من الروبوتات (Cloudflare Turnstile) ====================
+// كل طلب إنشاء حساب أو دخول أو رمز أو استعادة كلمة مرور يحمل رمز تحقق من Turnstile تلقائيًا،
+// فتتحقق منه Supabase (Authentication → Attack Protection → CAPTCHA). المفتاح هنا عام (Site Key)، والسري في Supabase فقط.
+// لا يظهر للزائر شيء عادةً؛ يظهر مربع التحقق أسفل الشاشة فقط إذا اشتبه Cloudflare في الزيارة.
+const AQ_TURNSTILE_SITEKEY = '0x4AAAAAAGku__FhJb0SRwEt';
+let _aqTsLoad = null;
+function aqLoadTurnstile() {
+  if (window.turnstile) return Promise.resolve();
+  if (!_aqTsLoad) _aqTsLoad = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => { _aqTsLoad = null; reject(new Error('turnstile_load')); };
+    document.head.appendChild(s);
+  });
+  return _aqTsLoad;
+}
+window.aqCaptchaToken = async function () {
+  if (!/(^|\.)anaaqar\.com$/.test(location.hostname)) return undefined; // التجربة المحلية لا تستعمل Turnstile
+  try { await aqLoadTurnstile(); } catch (e) { return undefined; }
+  return new Promise((resolve) => {
+    let box = document.getElementById('aqTsBox');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'aqTsBox';
+      box.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483647';
+      document.body.appendChild(box);
+    }
+    let settled = false, wid = null;
+    const done = (t) => { if (settled) return; settled = true; try { if (wid != null) window.turnstile.remove(wid); } catch (e) {} box.innerHTML = ''; resolve(t || undefined); };
+    try {
+      wid = window.turnstile.render(box, {
+        sitekey: AQ_TURNSTILE_SITEKEY, appearance: 'interaction-only', language: 'ar', action: 'auth',
+        callback: done, 'error-callback': () => done(), 'timeout-callback': () => done()
+      });
+    } catch (e) { done(); }
+    setTimeout(() => done(), 90000);
+  });
+};
+(function aqWrapAuthWithCaptcha() {
+  const a = supabaseClient.auth;
+  const wrap = (name, inject) => {
+    if (typeof a[name] !== 'function') return;
+    const orig = a[name].bind(a);
+    a[name] = async function (...args) {
+      const token = await window.aqCaptchaToken();
+      if (token) inject(args, token);
+      return orig(...args);
+    };
+  };
+  const intoOptions = (args, token) => { args[0] = Object.assign({}, args[0]); args[0].options = Object.assign({}, args[0].options, { captchaToken: token }); };
+  ['signUp', 'signInWithPassword', 'signInWithOtp', 'resend'].forEach((n) => wrap(n, intoOptions));
+  wrap('resetPasswordForEmail', (args, token) => { args[1] = Object.assign({}, args[1], { captchaToken: token }); });
+})();
+
 // ==================== 🔒 بيانات الوسطاء: أعمدة عامة + بيانات تواصل عبر دوال محمية ====================
 // أعمدة phone/email/mobile محجوبة عن القراءة المباشرة (supabase/lock_broker_contacts.sql)، فنقرأ الأعمدة
 // العامة فقط، ثم نجلب بيانات التواصل عبر دالة تتحقق داخل قاعدة البيانات (مفعّل/موافق، أو مدير).
