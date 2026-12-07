@@ -186,6 +186,20 @@
     list.forEach((p) => [p.area, p.building].forEach((v) => { const t = String(v || '').trim(); if (t && t.length <= 40) m.set(t, (m.get(t) || 0) + 1); }));
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 300).map(([t]) => `<option value="${esc(t)}"></option>`).join('');
   }
+  // لا نعرض خيارًا لا يُرجع أي عقار من المعروض حاليًا (قاعدة: لا حقل بلا نتيجة)
+  function pool() { try { return typeof getAllProperties === 'function' ? (getAllProperties() || []) : []; } catch (e) { return []; } }
+  const TESTS = {
+    rent: (p, v) => p.dealType === 'rent' && (p.rentPeriod || 'yearly') === v,
+    by: (p, v) => v === 'developer' ? /تطوير|developer/i.test(p.brokerRole || '') : !/تطوير|developer/i.test(p.brokerRole || ''),
+    age: (p, v) => { const t = Date.parse(p.createdAt || ''); return !!t && Date.now() - t <= +v * 864e5; },
+    permit: (p) => !!p.permitNumber, verified: (p) => !!p.isVerified, tour: (p) => !!p.has3DTour, offer: (p) => !!p.hasOffer,
+    noComm: (p) => p.noCommission === true || /^\s*0+(\.0+)?\s*%?\s*$/.test(String(p.commission ?? 'x')), luxury: (p) => attrs(p).luxury,
+  };
+  function has(key, v) { const L = pool(); if (!L.length) return true; const t = TESTS[key]; return !t || L.some((p) => t(p, v)); }
+  // خيارات مجموعة لا تُعرض إلا ما له نتائج؛ «الكل» يبقى دائمًا، وإن لم يبقَ غيره تختفي المجموعة
+  function avail(key, list) { const f = list.filter(([v]) => v === '' || has(key, v) || S[key] === v); return f.some(([v]) => v !== '') ? f : null; }
+  function sec(title, key, list) { const f = avail(key, list); return f ? `<div class="aqf-s"><h4>${title}</h4>${chips(key, f, false)}</div>` : ''; }
+  function swIf(key, title, sub) { return has(key) || S[key] ? sw(key, title, sub) : ''; }
   // قسم مدة الإيجار يظهر إلا إذا كان البحث عن البيع فقط
   function rentOn() { const d = document.getElementById('deal'); return !d || d.value !== 'sale'; }
   // فلتر عدد الشيكات لا يظهر إلا إذا وُجدت إعلانات حدّد أصحابها عدد الشيكات (لا خيار بلا نتيجة)
@@ -210,15 +224,15 @@
           <div class="aqf-rg"><input data-in="amin" type="number" inputmode="numeric" placeholder="من" value="${esc(S.amin)}"><span>إلى</span><input data-in="amax" type="number" inputmode="numeric" placeholder="إلى" value="${esc(S.amax)}"></div></div>
         <div class="aqf-s"><h4>حالة الإنجاز</h4>${chips('status', [['', 'الكل'], ['ready', 'جاهز'], ['off_plan', 'على الخارطة'], ['under_construction', 'تحت الإنشاء']], false)}</div>
         <div class="aqf-s"><h4>الفرش</h4>${chips('furn', [['', 'الكل'], ['furnished', 'مفروش'], ['unfurnished', 'غير مفروش'], ['partly', 'مفروش جزئيًا']], false)}</div>
-        ${rentOn() ? `<div class="aqf-s"><h4>مدة الإيجار</h4>${chips('rent', [['', 'الكل'], ['yearly', 'سنوي'], ['monthly', 'شهري']], false)}${hasCheques() ? `<div style="height:12px"></div><h4 style="margin:0 0 10px;font-size:14.5px;font-weight:900">عدد الشيكات</h4>${chips('cheques', [['1', 'شيك واحد'], ['2', '2'], ['4', '4'], ['6+', '6 وأكثر']], true)}` : ''}</div>` : ''}
+        ${rentOn() && avail('rent', [['', 'الكل'], ['yearly', 'سنوي'], ['monthly', 'شهري']]) ? `<div class="aqf-s"><h4>مدة الإيجار</h4>${chips('rent', avail('rent', [['', 'الكل'], ['yearly', 'سنوي'], ['monthly', 'شهري']]), false)}${hasCheques() ? `<div style="height:12px"></div><h4 style="margin:0 0 10px;font-size:14.5px;font-weight:900">عدد الشيكات</h4>${chips('cheques', [['1', 'شيك واحد'], ['2', '2'], ['4', '4'], ['6+', '6 وأكثر']], true)}` : ''}</div>` : ''}
         <div class="aqf-s"><h4>المزايا</h4>${chips('amen', AMEN, true)}</div>
         <div class="aqf-s"><h4>قريب من</h4>${chips('near', NEAR, true)}</div>
         <div class="aqf-s"><h4>البحر والإطلالة</h4>${chips('sea', [['', 'الكل'], ['beachfront', 'على البحر مباشرة'], ['sea_view', 'إطلالة بحرية (Sea View)'], ['near_sea', 'قريب من البحر']], false)}</div>
-        <div class="aqf-s">${sw('luxury', '✨ عقارات فاخرة (Luxury)', 'عقارات راقية بتشطيبات ومواقع مميزة')}</div>
+        ${has('luxury') || S.luxury ? `<div class="aqf-s">${sw('luxury', '✨ عقارات فاخرة (Luxury)', 'عقارات راقية بتشطيبات ومواقع مميزة')}</div>` : ''}
         <div class="aqf-s"><h4>المطوّر العقاري</h4><input data-in="dev" class="aqf-dev" type="text" list="aqfDevList" autocomplete="off" placeholder="مثال: إعمار، داماك، نخيل" value="${esc(S.dev)}"><datalist id="aqfDevList">${devOptions}</datalist></div>
-        <div class="aqf-s"><h4>من نشر الإعلان</h4>${chips('by', [['', 'الكل'], ['broker', 'وسيط أو مكتب'], ['developer', 'مطوّر']], false)}</div>
-        <div class="aqf-s"><h4>تاريخ النشر</h4>${chips('age', [['', 'أي وقت'], ['1', 'آخر 24 ساعة'], ['7', 'آخر 7 أيام'], ['30', 'آخر 30 يومًا']], false)}</div>
-        <div class="aqf-s">${sw('permit', 'إعلانات بتصريح من دائرة الأراضي', 'يظهر عليها رقم تصريح الإعلان (Trakheesi)')}${sw('verified', 'إعلانات موثّقة')}${sw('tour', 'فيها جولة افتراضية 3D')}${sw('offer', 'عليها عرض أو خصم')}${sw('noComm', 'بدون عمولة')}
+        ${avail('by', [['', 'الكل'], ['broker', 'وسيط أو مكتب'], ['developer', 'مطوّر']]) && has('by', 'broker') && has('by', 'developer') ? sec('من نشر الإعلان', 'by', [['', 'الكل'], ['broker', 'وسيط أو مكتب'], ['developer', 'مطوّر']]) : ''}
+        ${sec('تاريخ النشر', 'age', [['', 'أي وقت'], ['1', 'آخر 24 ساعة'], ['7', 'آخر 7 أيام'], ['30', 'آخر 30 يومًا']])}
+        <div class="aqf-s">${swIf('permit', 'إعلانات بتصريح من دائرة الأراضي', 'يظهر عليها رقم تصريح الإعلان (Trakheesi)')}${swIf('verified', 'إعلانات موثّقة')}${swIf('tour', 'فيها جولة افتراضية 3D')}${swIf('offer', 'عليها عرض أو خصم')}${swIf('noComm', 'بدون عمولة')}
           <p class="aqf-hint">بعض الصفات تُستنتج من وصف الإعلان ومنطقته إذا لم يحددها المعلن.</p></div>
       </div>
       <div class="aqf-f"><button type="button" class="aqf-clear" data-clear>مسح الكل</button><button type="button" class="aqf-go" data-go>عرض النتائج</button></div></div>`;
@@ -253,6 +267,7 @@
       let n = null;
       try { if (typeof window.aqBuildSearchPredicate === 'function' && typeof getAllProperties === 'function') { const pr = window.aqBuildSearchPredicate(); n = getAllProperties().filter(pr).length; } } catch (e) {}
       const go = ov.querySelector('[data-go]');
+      if (!pool().length) n = null;
       go.textContent = n == null ? 'عرض النتائج' : n ? `عرض ${n.toLocaleString('en-US')} عقار` : 'لا نتائج — خفّف الفلاتر';
     }, 120);
   }
