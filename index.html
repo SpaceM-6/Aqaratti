@@ -405,7 +405,7 @@
         <a href="services-directory.html" style="margin-inline-start:auto; font-size:14px; color:var(--primary-turquoise); text-decoration:none; font-weight:800;">كل الأقسام ←</a></h2>
       <div class="aq-mini-grid" id="aqMiniServices"></div>
       <!-- defer: تُنفَّذ بالترتيب قبل DOMContentLoaded، فلا توقف رسم الصفحة؛ كل استعمالاتها في الصفحة داخل دوال أو معالجات DOMContentLoaded -->
-      <script src="js/home.js?v=8" defer></script>
+      <script src="js/home.js?v=9" defer></script>
       <script src="currency.js?v=3" defer></script>
       <script src="js/vendor/supabase-2.119.2.js" defer></script>
       <script src="supabase-client.js?v=130" defer></script>
@@ -419,9 +419,10 @@
             ['smart_home','المنازل الذكية','fa-house-signal','#7c3aed'], ['fire_safety','إطفاء الحرائق','fa-fire-extinguisher','#dc2626'], ['cctv','كاميرات المراقبة','fa-video','#1e40af'],
             ['movers','نقل الأثاث','fa-truck-moving','#a16207'], ['domestic','الخدم والسائقون','fa-people-roof','#be185d'],
             ['care','رعاية الأطفال وكبار السن','fa-hand-holding-medical','#e11d48'], ['pets','رعاية الحيوانات الأليفة','fa-paw','#c2410c'],
-            ['car_rental','تأجير السيارات','fa-car','#1d4ed8'], ['immigration','الهجرة والجنسية','fa-passport','#b45309'],
-            ['recruitment','التوظيف','fa-user-tie','#334155'], ['property_mgmt','إدارة العقارات','fa-building-user','#db2777']
+            ['immigration','الهجرة والجنسية','fa-passport','#b45309'], ['property_mgmt','إدارة العقارات','fa-building-user','#db2777']
           ];
+          // أقسام المشتري الجديدة أولًا: التمويل والتقييم وأمناء التسجيل
+          list.unshift(['mortgage','التمويل العقاري','fa-hand-holding-dollar','#0f766e'], ['valuation','التقييم العقاري','fa-chart-line','#4338ca'], ['trustee','أمناء التسجيل','fa-file-signature','#0e7490']);
           document.getElementById('aqMiniServices').innerHTML = list.map(function (x) {
             return '<a class="aq-mini" href="services-directory.html?cat=' + x[0] + '"><span class="aq-ico" style="--c:' + x[3] + '"><i class="fas ' + x[2] + '"></i></span><b>' + x[1] + '</b></a>';
           }).join('');
@@ -776,7 +777,7 @@
 
   <script src="js/aq-filters.js?v=122" defer></script>
   <script src="js/aq-areas.js?v=118" defer></script>
-  <script src="js/service-categories.js?v=111" defer></script>
+  <script src="js/service-categories.js?v=112" defer></script>
   <script src="js/aq-ai.js?v=134" defer></script>
   <script src="js/aq-engage.js?v=124" defer></script>
   <script src="js/aq-back.js?v=118" defer></script>

@@ -730,7 +730,7 @@
     function aqFillServiceCats() {
       const sel = document.getElementById('svcCat'); if (!sel || sel.options.length) return;
       const C = window.AQ_SERVICE_CATS || {};
-      sel.innerHTML = Object.entries(C).map(([k, c]) => `<option value="${k}">${c.t}</option>`).join('');
+      sel.innerHTML = (window.AQ_SERVICE_ORDER || Object.keys(C)).filter((k) => C[k]).map((k) => `<option value="${k}">${C[k].t}</option>`).join('');
       // عدد الشركات الفعلي في كل قسم وكل إمارة: نُخفي ما ليس فيه شركات
       const em = document.getElementById('svcEmirate');
       const fill = (rows) => {

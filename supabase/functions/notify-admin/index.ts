@@ -24,6 +24,8 @@ const SERVICE_NAMES: Record<string, string> = {
   garden: "العناية بالحدائق", pools: "المسابح", lighting: "الإضاءة", smart_home: "المنازل الذكية", security: "الأمن والسلامة",
   movers: "نقل الأثاث", domestic: "الخدم المنزلي والسائقون", care: "جليسات الأطفال وكبار السن والتمريض المنزلي",
   pets: "رعاية الحيوانات الأليفة", car_rental: "تأجير السيارات", immigration: "الهجرة والجنسية", recruitment: "التوظيف",
+  mortgage: "التمويل العقاري", valuation: "التقييم العقاري", trustee: "مكاتب أمناء التسجيل",
+  fire_safety: "إطفاء الحرائق", cctv: "كاميرات المراقبة",
 };
 
 const esc = (v: unknown) =>

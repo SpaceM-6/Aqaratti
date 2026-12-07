@@ -22,5 +22,23 @@ window.AQ_SERVICE_CATS = {
   pets:          { t: 'رعاية الحيوانات الأليفة', i: 'fa-paw', c: '#c2410c', d: 'العناية بالحيوانات الأليفة وتجميلها وإيوائها ونقلها.' },
   car_rental:    { t: 'تأجير السيارات', i: 'fa-car', c: '#1d4ed8', d: 'شركات تأجير السيارات اليومي والشهري والطويل.' },
   immigration:   { t: 'الهجرة والجنسية', i: 'fa-passport', c: '#b45309', d: 'مستشارو الهجرة والجنسية والإقامة عبر الاستثمار.' },
-  recruitment:   { t: 'التوظيف', i: 'fa-user-tie', c: '#334155', d: 'وكالات التوظيف وتوفير الكفاءات المرخّصة.' }
+  recruitment:   { t: 'التوظيف', i: 'fa-user-tie', c: '#334155', d: 'وكالات التوظيف وتوفير الكفاءات المرخّصة.', hidden: true },
+  mortgage:      { t: 'التمويل العقاري', i: 'fa-hand-holding-dollar', c: '#0f766e', d: 'وسطاء الرهن العقاري والتمويل السكني والاستثماري، ومقارنة عروض البنوك.' },
+  valuation:     { t: 'التقييم العقاري', i: 'fa-chart-line', c: '#4338ca', d: 'مقيّمون عقاريون معتمدون لتقدير قيمة العقار قبل الشراء أو التمويل أو البيع.' },
+  trustee:       { t: 'مكاتب أمناء التسجيل', i: 'fa-file-signature', c: '#0e7490', d: 'مكاتب أمناء التسجيل المعتمدة (Trustee) التي تُنجز نقل الملكية وتسجيل العقود.' }
 };
+
+// مجموعات الدليل بحسب رحلة صاحب العقار، من قرار الشراء إلى السكن
+// (الأقسام المعلَّمة hidden لا تظهر في الدليل، وتبقى روابطها وبياناتها كما هي)
+window.AQ_SERVICE_GROUPS = [
+  { id: 'buy', t: 'قبل الشراء والاستثمار', i: 'fa-handshake', cats: ['mortgage', 'valuation', 'trustee', 'legal', 'engineering', 'residency', 'immigration'] },
+  { id: 'build', t: 'البناء والتجهيز', i: 'fa-compass-drafting', cats: ['contracting', 'interior', 'lighting', 'smart_home', 'garden', 'pools'] },
+  { id: 'move', t: 'الانتقال والسكن', i: 'fa-truck-moving', cats: ['movers', 'cleaning'] },
+  { id: 'care', t: 'الصيانة والأمان', i: 'fa-screwdriver-wrench', cats: ['maintenance', 'pest', 'fire_safety', 'cctv', 'security'] },
+  { id: 'manage', t: 'إدارة الأملاك', i: 'fa-key', cats: ['property_mgmt'] },
+  { id: 'family', t: 'خدمات الأسرة', i: 'fa-people-roof', cats: ['domestic', 'care', 'pets'] }
+];
+// تأجير السيارات له مكانه في قسم السيارات (cars.html)، فلا يظهر ضمن مجموعات الدليل
+window.AQ_SERVICE_CATS.car_rental.hidden = true;
+// الأقسام بترتيب المجموعات (للقوائم والتبويبات)، دون المخفية
+window.AQ_SERVICE_ORDER = window.AQ_SERVICE_GROUPS.flatMap((g) => g.cats).filter((k) => window.AQ_SERVICE_CATS[k] && !window.AQ_SERVICE_CATS[k].hidden);

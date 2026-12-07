@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="supabase-client.js?v=130"></script>
-  <script src="js/service-categories.js"></script>
+  <script src="js/service-categories.js?v=112"></script>
   <style>
     :root { --teal:#00857a; --teal-dark:#006e64; --teal-soft:#e6f7f5; --navy:#192038; --gold:#d4af37;
             --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f6f8fb; --card:#ffffff; }
@@ -198,6 +198,7 @@
       </label>
     </div>
     <div class="emirates" id="emirates"></div>
+    <div class="emirates" id="subFilters" hidden></div>
     <div class="count" id="count"></div>
     <div class="grid" id="grid">
       <div class="skel"></div><div class="skel"></div><div class="skel"></div>
@@ -283,11 +284,13 @@
     const landing = !CATS[cat];
     if (landing) cat = Object.keys(CATS)[0];
     const QS = new URLSearchParams(location.search);
-    let all = [], emirate = QS.get('e') || '', query = (QS.get('q') || '').trim().toLowerCase(), page = 1;
+    let all = [], emirate = QS.get('e') || '', query = (QS.get('q') || '').trim().toLowerCase(), page = 1, area = '', onlyVerified = false;
     if (query) setTimeout(() => { const i = document.getElementById('q'); if (i) i.value = QS.get('q'); }, 0);
 
     function renderHead() {
-      $('tabs').innerHTML = `<a class="tab" href="services-directory.html"><i class="fas fa-grip"></i> كل الأقسام</a>` + Object.entries(CATS).map(([k, c]) =>
+      // التبويبات بترتيب مجموعات الدليل، والقسم المفتوح يظهر حتى لو كان خارجها (مثل تأجير السيارات من قسم السيارات)
+      const order = (window.AQ_SERVICE_ORDER || Object.keys(CATS)).slice(); if (!order.includes(cat)) order.unshift(cat);
+      $('tabs').innerHTML = `<a class="tab" href="services-directory.html"><i class="fas fa-grip"></i> كل الأقسام</a>` + order.map((k) => [k, CATS[k]]).map(([k, c]) =>
         `<a class="tab ${k === cat ? 'on' : ''}" href="?cat=${k}" data-k="${k}"><i class="fas ${c.i}"></i> ${c.t}</a>`).join('');
       $('catTitle').textContent = CATS[cat].t;
       $('catDesc').textContent = CATS[cat].d;
@@ -298,7 +301,7 @@
     $('tabs').addEventListener('click', e => {
       const a = e.target.closest('a.tab'); if (!a) return;
       e.preventDefault(); cat = a.dataset.k; history.replaceState(null, '', '?cat=' + cat);
-      emirate = ''; query = ''; $('q').value = ''; page = 1; renderHead(); load();
+      emirate = ''; area = ''; onlyVerified = false; query = ''; $('q').value = ''; page = 1; renderHead(); load();
     });
 
     // أرقام الشركات لا تُقرأ هنا: تُجلب بضغطة «إظهار الرقم» للأعضاء المسجّلين فقط (supabase/reveal_contacts.sql)
@@ -340,7 +343,22 @@
       const list = EMIRATES.filter(e => counts[e]);
       $('emirates').innerHTML = all.length ? [`<button class="em ${!emirate ? 'on' : ''}" data-e="">كل الإمارات <span>(${all.length})</span></button>`]
         .concat(list.map(e => `<button class="em ${emirate === e ? 'on' : ''}" data-e="${esc(e)}">${esc(e)} <span>(${counts[e]})</span></button>`)).join('') : '';
+      // المنطقة داخل الإمارة المختارة (تظهر فقط إن كان فيها أكثر من منطقة) + «رخصة موثّقة» (تظهر فقط إن وُجدت شركات موثّقة)
+      const inEm = all.filter(r => r.emirate === emirate), ac = {};
+      inEm.forEach(r => { const a = (r.area || '').trim(); if (a) ac[a] = (ac[a] || 0) + 1; });
+      const areas = Object.entries(ac).sort((x, y) => y[1] - x[1]).slice(0, 30);
+      if (!areas.some(([a]) => a === area)) area = '';
+      const ver = all.some(r => r.is_verified);
+      $('subFilters').innerHTML = (emirate && areas.length > 1 ? [`<button class="em ${!area ? 'on' : ''}" data-a="">كل مناطق ${esc(emirate)}</button>`]
+          .concat(areas.map(([a, n]) => `<button class="em ${area === a ? 'on' : ''}" data-a="${esc(a)}">${esc(a)} <span>(${n})</span></button>`)).join('') : '')
+        + (ver ? `<button class="em ${onlyVerified ? 'on' : ''}" data-v="1"><i class="fas fa-circle-check"></i> رخصة موثّقة فقط</button>` : '');
+      $('subFilters').hidden = !$('subFilters').innerHTML;
     }
+    $('subFilters').addEventListener('click', e => {
+      const b = e.target.closest('.em'); if (!b) return;
+      if (b.dataset.v) onlyVerified = !onlyVerified; else area = b.dataset.a;
+      page = 1; renderEmirates(); render();
+    });
     $('emirates').addEventListener('click', e => {
       const b = e.target.closest('.em'); if (!b) return;
       emirate = b.dataset.e; page = 1; renderEmirates(); render();
@@ -384,6 +402,8 @@
     function render() {
       let rows = sortRows(all);
       if (emirate) rows = rows.filter(r => r.emirate === emirate);
+      if (emirate && area) rows = rows.filter(r => (r.area || '').trim() === area);
+      if (onlyVerified) rows = rows.filter(r => r.is_verified);
       if (query) rows = rows.filter(r => (r.name_ar || '').toLowerCase().includes(query) || (r.name_en || '').toLowerCase().includes(query));
       const total = rows.length, pages = Math.max(1, Math.ceil(total / PAGE));
       if (page > pages) page = pages;
@@ -401,7 +421,7 @@
         return;
       }
       // كل الإمارات بلا بحث: أقسام منفصلة لكل إمارة
-      if (!emirate && !query) {
+      if (!emirate && !query && !onlyVerified) {
         const groups = EMIRATES.map(e => [e, rows.filter(r => r.emirate === e)]).filter(([, l]) => l.length);
         const other = rows.filter(r => !EMIRATES.includes(r.emirate));
         if (other.length) groups.push(['إمارات أخرى', other]);
@@ -532,10 +552,14 @@
       $('catDesc').textContent = 'شركات موثوقة في الإمارات لكل ما يحتاجه بيتك وعقارك: من القانون والهندسة إلى الصيانة والنظافة والنقل.';
       document.querySelector('.tools').style.display = 'none';
       $('reqTitle').textContent = 'اطلب خدمة';
-      $('grid').classList.add('cat-grid');
-      $('grid').innerHTML = Object.entries(CATS).map(([k, c]) => `<a class="co cat-tile" href="?cat=${k}" style="text-decoration:none">
+      // الأقسام في ست مجموعات بحسب رحلة صاحب العقار
+      const tile = (k) => { const c = CATS[k]; return `<a class="co cat-tile" href="?cat=${k}" style="text-decoration:none">
           <div class="co-top"><div class="logo ph" style="background:${c.c}"><i class="fas ${c.i}"></i></div>
-          <div class="co-name"><b>${c.t}</b><small class="cat-count" data-cc="${k}" style="direction:rtl;text-align:right;color:var(--teal);font-weight:800"></small></div></div><p class="desc">${c.d}</p></a>`).join('');
+          <div class="co-name"><b>${c.t}</b><small class="cat-count" data-cc="${k}" style="direction:rtl;text-align:right;color:var(--teal);font-weight:800"></small></div></div><p class="desc">${c.d}</p></a>`; };
+      const groups = window.AQ_SERVICE_GROUPS || [{ t: 'كل الأقسام', i: 'fa-grip', cats: Object.keys(CATS) }];
+      $('grid').innerHTML = groups.map((g) => { const ks = g.cats.filter((k) => CATS[k] && !CATS[k].hidden); return ks.length ? `<section class="em-sec svc-group" style="grid-column:1/-1">
+          <div class="em-head"><h2><i class="fas ${g.i}"></i> ${g.t}</h2></div>
+          <div class="grid cat-grid">${ks.map(tile).join('')}</div></section>` : ''; }).join('');
       // عدد الشركات في كل قسم
       supabaseClient.from('service_providers').select('category').eq('is_active', true).limit(5000).then(({ data }) => {
         const n = {}; (data || []).forEach(r => { n[r.category] = (n[r.category] || 0) + 1; });
