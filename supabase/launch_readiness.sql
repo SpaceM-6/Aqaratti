@@ -39,6 +39,9 @@ create trigger aq_require_dubai_permit
   before insert or update on public.properties
   for each row execute function public.aq_require_dubai_permit();
 
+-- عدد الشيكات للإيجار السنوي (فلتر «عدد الشيكات» يظهر فقط حين توجد إعلانات حددته)
+alter table public.properties add column if not exists cheques smallint check (cheques is null or cheques between 1 and 12);
+
 -- ---------- ٢) الإعدادات العامة ----------
 create table if not exists public.aq_public_settings (
   key        text primary key,

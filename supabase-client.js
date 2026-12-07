@@ -390,6 +390,7 @@ function mapSupabasePropertyToAnaAqar(row) {
     floorPlans: Array.isArray(row.floor_plan_urls) ? row.floor_plan_urls : [],
     rawId: row.id,
     rentPeriod: row.rent_period || null,
+    cheques: row.cheques || null,
     stayCategory: row.stay_category || null,
     nightlyPrice: row.nightly_price ?? null,
     cleaningFee: Number(row.cleaning_fee) || 0,

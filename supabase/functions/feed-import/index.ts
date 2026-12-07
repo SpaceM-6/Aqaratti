@@ -174,6 +174,7 @@ function normalizeItem(r) {
     furnishing: /^yes$|^furnished$|fully/.test(furn) ? 'furnished' : /part|semi/.test(furn) ? 'partly' : /^no$|unfurnished/.test(furn) ? 'unfurnished' : null,
     completion: /off.?plan|under|^yes$/.test(comp) ? 'off_plan' : /complet|ready|^no$/.test(comp) ? 'ready' : null,
     permit: txt(pick(f, ['permitnumber', 'dtcmpermit', 'permit', 'trakheesipermit', 'madhmounpermit', 'rerapermit'])).replace(/[^\w/-]/g, '').slice(0, 60),
+    cheques: (() => { const n = parseInt(txt(pick(f, ['cheques', 'numberofcheques', 'noofcheques', 'chequescount', 'cheque'])), 10); return n >= 1 && n <= 12 ? n : null; })(),
     permitQr: (/^https:\/\/\S+$/.exec(txt(pick(f, ['permitqr', 'qrcode', 'qr', 'qrcodeurl', 'trakheesiqr', 'permitqrcode']))) || [''])[0].slice(0, 500),
     developer: cleanText(txt(pick(f, ['developer', 'developername'])), 120),
     agentName: cleanText(txt(agent.name || pick(f, ['listingagent', 'agentname', 'contactname'])), 80),
@@ -262,6 +263,7 @@ function buildRow(it, { areas = [], agencyName = '' } = {}) {
     completion_status: it.completion === 'off_plan' ? 'off_plan' : (it.completion === 'ready' ? 'ready' : null),
     permit_number: it.permit || null,
     permit_qr_url: it.permit && it.permitQr ? it.permitQr : null,
+    cheques: it.deal === 'rent' && (it.period || 'yearly') === 'yearly' ? it.cheques : null,
     developer_name: it.developer || null,
     is_golden: it.deal === 'sale' && (it.price || 0) >= 2000000,
   };
