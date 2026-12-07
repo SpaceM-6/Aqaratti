@@ -143,6 +143,24 @@ window.aqCaptchaToken = async function () {
     setTimeout(() => done(), 90000);
   });
 };
+// ==================== 🩺 مراقبة أخطاء الصفحات ====================
+// أي خطأ JavaScript في صفحات الموقع يُرسل مرة واحدة (بلا بيانات شخصية) إلى aq_log_client_error، ويظهر في لوحة التحكم ← «أخطاء الموقع».
+(function aqErrorMonitor() {
+  if (!/(^|\.)anaaqar\.com$/.test(location.hostname)) return;
+  const seen = new Set(); let sent = 0;
+  const IGNORE = /ResizeObserver loop|Script error\.?$|Non-Error promise rejection|AbortError|The user aborted|Load failed|NetworkError|Failed to fetch|cancelled|chrome-extension|moz-extension|safari-extension|__gCrWeb|webkit\.messageHandlers|Turnstile/i;
+  const plat = () => { try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return Capacitor.getPlatform(); } catch (e) {} return 'web'; };
+  function report(msg, src, line) {
+    msg = String(msg || '').slice(0, 400); src = String(src || '');
+    if (!msg || IGNORE.test(msg) || IGNORE.test(src) || sent >= 5) return;
+    if (src && !/anaaqar\.com|^\/|^$/.test(src) && !/supabase|jsdelivr/.test(src)) return; // أخطاء إضافات المتصفح والإعلانات الخارجية
+    const key = msg + '|' + src + '|' + line; if (seen.has(key)) return; seen.add(key); sent++;
+    try { supabaseClient.rpc('aq_log_client_error', { p_message: msg, p_source: src.replace(/^https:\/\/(www\.)?anaaqar\.com/, '').slice(0, 200) || null, p_line: Number(line) || null, p_page: location.pathname.slice(0, 200), p_platform: plat(), p_ua: (navigator.userAgent || '').slice(0, 200) }).then(() => {}, () => {}); } catch (e) {}
+  }
+  window.addEventListener('error', (e) => { if (e && e.message) report(e.message, e.filename, e.lineno); });
+  window.addEventListener('unhandledrejection', (e) => { const r = e && e.reason; report(r && (r.message || r.toString && r.toString()), r && r.stack && (/(https?:\/\/[^\s)]+?):\d+/.exec(r.stack) || [])[1], null); });
+})();
+
 // تحميل Turnstile مبكرًا حين يبدأ الزائر كتابة بريده أو كلمة مروره، فلا ينتظر عند الضغط على «دخول»
 try { document.addEventListener('focusin', (e) => { const t = e.target; if (t && t.matches && t.matches('input[type=password],input[type=email]') && /(^|\.)anaaqar\.com$/.test(location.hostname)) aqLoadTurnstile().catch(() => {}); }); } catch (e) {}
 (function aqWrapAuthWithCaptcha() {

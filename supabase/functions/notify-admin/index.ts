@@ -82,6 +82,14 @@ function build(table: string, r: Record<string, unknown>) {
       link: `${SITE}/admin/index.html#s-signups`,
     };
   }
+  if (table === "site_error") {
+    return {
+      subject: `⚠️ خطأ جديد في الموقع: ${String(r.message ?? "").slice(0, 60)}`,
+      title: "خطأ جديد ظهر عند زائر",
+      rows: row("الخطأ", r.message) + row("الملف", r.source) + row("السطر", r.line) + row("الصفحة", r.page) + row("المنصة", r.platform) + row("الجهاز", r.ua) + row("الوقت", dubaiTime(r.first_at)),
+      link: `${SITE}/admin/index.html#s-errors`,
+    };
+  }
   if (table === "service_requests") {
     const svc = SERVICE_NAMES[String(r.service)] ?? String(r.service ?? "");
     return {
@@ -164,7 +172,7 @@ Deno.serve(async (req) => {
   let payload: { table?: string; record?: Record<string, unknown> };
   try { payload = await req.json(); } catch { return new Response("Bad request", { status: 400 }); }
   const table = String(payload.table ?? "");
-  if (!["service_requests", "leads", "properties", "service_providers", "chat_messages", "reports", "projects", "buyer_requests", "new_user"].includes(table) || !payload.record) {
+  if (!["service_requests", "leads", "properties", "service_providers", "chat_messages", "reports", "projects", "buyer_requests", "new_user", "site_error"].includes(table) || !payload.record) {
     return new Response("Ignored", { status: 200 });
   }
 

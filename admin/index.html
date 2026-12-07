@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/css/fa/fa.css?v=2">
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="../supabase-client.js?v=132"></script>
+  <script src="../supabase-client.js?v=133"></script>
   <script src="aq-admin-extra.js?v=118"></script>
   <style>
     :root { --teal:#00857a; --teal-d:#006e64; --teal-s:#e6f7f5; --navy:#192038; --gold:#d4af37; --muted:#64748b; --line:#e5e7eb; --bg:#f4f6f9; --red:#e11d48; }
@@ -110,6 +110,7 @@
 
       <a class="tile" href="#s-visits" style="margin-bottom:14px"><span class="ic" style="background:#e6f7f5;color:#006e64"><i class="fas fa-chart-column"></i></span><span class="tx"><b>الزيارات والإحصاءات</b><small>الزوار والدول ومصادر الزيارة، والصفحات والإعلانات الأكثر مشاهدة، ونقرات التواصل، ومدة البقاء، ومستخدمو التطبيق</small></span><span class="tn" id="tnVis" style="background:var(--teal)"></span></a>
       <a class="tile" href="#s-signups" style="margin-bottom:14px"><span class="ic" style="background:#dbeafe;color:#1d4ed8"><i class="fas fa-user-plus"></i></span><span class="tx"><b>المستخدمون الجدد</b><small>كل حساب جديد من الموقع أو التطبيق: البريد والاسم والدولة والجهاز ووقت التسجيل</small></span><span class="tn" id="tnSign"></span></a>
+      <a class="tile" href="#s-errors" style="margin-bottom:14px"><span class="ic" style="background:#fee2e2;color:#b91c1c"><i class="fas fa-triangle-exclamation"></i></span><span class="tx"><b>أخطاء الموقع</b><small>أخطاء ظهرت عند الزوار في الموقع أو التطبيق، مع عدد مرات تكرارها</small></span><span class="tn" id="tnErr"></span></a>
 
       <div class="group">يحتاج متابعتك</div>
       <div class="tiles">
@@ -331,6 +332,15 @@
       <div id="sgList"><div class="empty">جاري التحميل...</div></div>
     </section>
 
+    <!-- ===== أخطاء الموقع (supabase/client_errors.sql) ===== -->
+    <section data-sec="errors">
+      <div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <div class="pills" id="erFilter" style="margin:0"><button class="pill on" data-f="open">غير المعالجة</button><button class="pill" data-f="1">اليوم</button><button class="pill" data-f="7">آخر ٧ أيام</button><button class="pill" data-f="all">الكل</button></div>
+        <small style="color:var(--muted);flex-basis:100%">يُسجَّل كل خطأ مرة واحدة في اليوم مع عدد مرات تكراره، ويصلك بريد بأول ظهور لخطأ جديد. بعد إصلاحه علّميه «تمت المعالجة».</small>
+      </div>
+      <div id="erList"><div class="empty">جاري التحميل...</div></div>
+    </section>
+
     <!-- ===== الزيارات والإحصاءات ===== -->
     <section data-sec="visits">
       <div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -378,7 +388,7 @@
         return;
       }
       $('root').innerHTML = ''; $('root').appendChild($('tplApp').content.cloneNode(true));
-      wire(); route(); loadStats(); loadCarCount(); visitsToday(); signupCount(); watchSignups();
+      wire(); route(); loadStats(); loadCarCount(); visitsToday(); signupCount(); watchSignups(); errorCount();
       setInterval(() => { if (!document.hidden) loadStats(); }, 30000);
     }
     function loginForm() {
@@ -396,8 +406,8 @@
     $('logoutBtn').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
     // ===== التنقل بين الأقسام =====
-    const TITLES = { chat: 'الدردشة المباشرة', reports: 'البلاغات والشكاوى', news: 'شريط الجديد', offers: 'العروض', tips: 'التنبيهات اليومية', broadcast: 'إشعار للمستخدمين', searches: 'البحوث المحفوظة', accounts: 'الحسابات المهنية', projects: 'مراجعة المشاريع', buyers: 'طلبات المشترين', campaigns: 'الحملات البريدية', ai: 'المساعد الذكي', ads: 'شريط الإعلانات', cars: 'مراجعة المركبات', bookings: 'الحجوزات', quality: 'جودة الإعلانات والتحقق', market: 'بيانات السوق', registry: 'سجلات دائرة الأراضي', visits: 'الزيارات والإحصاءات', signups: 'المستخدمون الجدد' };
-    const LOADERS = { chat: () => loadThreads(), reports: () => loadReports(), news: () => loadList('news'), offers: () => loadList('offers'), tips: () => loadList('tips'), searches: () => loadSearches(), accounts: () => loadAccounts(), projects: () => loadProjects(), buyers: () => loadBuyers(), campaigns: () => loadCampaigns(), ai: () => loadAi(), ads: () => loadAds(), cars: () => loadCars(), bookings: () => loadBookings(), quality: () => AQAdminExtra.loadQuality($('qualityBox')), market: () => AQAdminExtra.loadMarket($('marketBox')), registry: () => AQAdminExtra.loadRegistry($('registryBox')), visits: () => loadVisits(), signups: () => loadSignups() };
+    const TITLES = { chat: 'الدردشة المباشرة', reports: 'البلاغات والشكاوى', news: 'شريط الجديد', offers: 'العروض', tips: 'التنبيهات اليومية', broadcast: 'إشعار للمستخدمين', searches: 'البحوث المحفوظة', accounts: 'الحسابات المهنية', projects: 'مراجعة المشاريع', buyers: 'طلبات المشترين', campaigns: 'الحملات البريدية', ai: 'المساعد الذكي', ads: 'شريط الإعلانات', cars: 'مراجعة المركبات', bookings: 'الحجوزات', quality: 'جودة الإعلانات والتحقق', market: 'بيانات السوق', registry: 'سجلات دائرة الأراضي', visits: 'الزيارات والإحصاءات', signups: 'المستخدمون الجدد', errors: 'أخطاء الموقع' };
+    const LOADERS = { chat: () => loadThreads(), reports: () => loadReports(), news: () => loadList('news'), offers: () => loadList('offers'), tips: () => loadList('tips'), searches: () => loadSearches(), accounts: () => loadAccounts(), projects: () => loadProjects(), buyers: () => loadBuyers(), campaigns: () => loadCampaigns(), ai: () => loadAi(), ads: () => loadAds(), cars: () => loadCars(), bookings: () => loadBookings(), quality: () => AQAdminExtra.loadQuality($('qualityBox')), market: () => AQAdminExtra.loadMarket($('marketBox')), registry: () => AQAdminExtra.loadRegistry($('registryBox')), visits: () => loadVisits(), signups: () => loadSignups(), errors: () => loadErrors() };
     let current = '';
     function route() {
       const m = /^#s-(\w+)/.exec(location.hash); const k = m && TITLES[m[1]] ? m[1] : '';
@@ -487,6 +497,33 @@
       } catch (e) {}
     }
 
+    // ===== أخطاء الموقع =====
+    let erFilter = 'open';
+    async function errorCount() {
+      const { count, error } = await sb.from('aq_client_errors').select('id', { count: 'exact', head: true }).eq('resolved', false).gte('day', new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10));
+      const el = $('tnErr'); if (!el || error) return;
+      el.textContent = count ? count : ''; el.closest('.tile').classList.toggle('hot', !!count);
+    }
+    async function loadErrors() {
+      const box = $('erList'); if (!box) return;
+      let q = sb.from('aq_client_errors').select('*').order('day', { ascending: false }).order('count', { ascending: false }).limit(300);
+      if (erFilter === 'open') q = q.eq('resolved', false);
+      else if (erFilter !== 'all') q = q.gte('day', new Date(Date.now() - (Number(erFilter) - 1) * 864e5).toISOString().slice(0, 10));
+      const { data, error } = await q;
+      if (error) { box.innerHTML = `<div class="empty">${/does not exist|schema cache|relation/.test(error.message || '') ? 'هذا القسم يحتاج تشغيل ملف supabase/client_errors.sql أولًا.' : 'تعذّر التحميل: ' + esc(error.message)}</div>`; return; }
+      if (!data.length) { box.innerHTML = `<div class="empty">${erFilter === 'open' ? 'لا أخطاء تحتاج معالجة 🎉' : 'لا أخطاء في هذه الفترة.'}</div>`; return; }
+      box.innerHTML = data.map((r) => `<div class="card"${r.resolved ? ' style="opacity:.6"' : ''}>
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+            <b dir="ltr" style="word-break:break-word;text-align:left;flex:1;min-width:200px">${esc(r.message)}</b>
+            <span style="display:flex;gap:6px;align-items:center"><span class="badge ${r.count > 20 ? 'new' : ''}">${Number(r.count).toLocaleString('en-US')} مرة</span><small style="color:var(--muted)">${esc(r.day)}</small></span></div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px">
+            ${r.page ? `<span dir="ltr"><i class="fas fa-location-dot"></i> ${esc(r.page)}</span>` : ''}${r.source ? `<span dir="ltr"><i class="fas fa-bug"></i> ${esc(r.source)}${r.line ? ':' + esc(r.line) : ''}</span>` : ''}
+            ${r.platform ? `<span><i class="fas fa-mobile-screen"></i> ${esc(r.platform)}</span>` : ''}<span title="${esc(r.ua || '')}"><i class="fas fa-clock"></i> آخر ظهور ${new Date(r.last_at).toLocaleTimeString('ar-EG', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit' })}</span></div>
+          ${r.resolved ? '' : `<div style="margin-top:8px"><button class="btn sm soft" data-erok="${esc(r.id)}"><i class="fas fa-check"></i> تمت المعالجة</button></div>`}
+        </div>`).join('');
+      box.querySelectorAll('[data-erok]').forEach((b) => b.onclick = async () => { await sb.from('aq_client_errors').update({ resolved: true }).eq('id', b.dataset.erok); loadErrors(); errorCount(); });
+    }
+
     function wire() {
       $('secBack').onclick = (e) => { e.preventDefault(); location.hash = ''; };
       document.querySelectorAll('#chatFilter .pill').forEach((b) => b.onclick = () => { document.querySelectorAll('#chatFilter .pill').forEach((x) => x.classList.toggle('on', x === b)); chatFilter = b.dataset.f; loadThreads(); });
@@ -495,6 +532,7 @@
       pills('accFilter', (f) => { accFilter = f; loadAccounts(); }); pills('prjFilter', (f) => { prjFilter = f; loadProjects(); }); pills('buyFilter', (f) => { buyFilter = f; loadBuyers(); });
       $('cmpForm').onsubmit = createCampaign;
       pills('sgFilter', (f) => { sgFilter = f; loadSignups(); });
+      pills('erFilter', (f) => { erFilter = f; loadErrors(); });
       $('sgSeen').onclick = async () => { const { error } = await sb.from('aq_signups').update({ seen: true }).eq('seen', false); if (error) return alert('تعذّر التحديث: ' + error.message); toast('تم'); loadSignups(); signupCount(); };
       if ('Notification' in window && Notification.permission === 'default') { $('sgNotify').hidden = false; $('sgNotify').onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} $('sgNotify').hidden = true; }; }
       pills('carFilter', (f) => { carFilter = f; loadCars(); }); pills('bkFilter', (f) => { bkFilter = f; loadBookings(); });

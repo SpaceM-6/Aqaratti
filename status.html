@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>حالة الخدمة والدعم | أنا عقار AnaAqar</title>
+  <meta name="description" content="حالة خدمات منصة أنا عقار الآن، وطرق التواصل مع فريق الدعم.">
+  <link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="192x192" href="icons/anaaqar-logo-v5-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#00857a">
+  <script>try { if (localStorage.getItem('anaaqar_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
+  <link rel="stylesheet" href="/css/fa/fa.css?v=2">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/aq-pages.css?v=118">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="supabase-client.js?v=133"></script>
+  <link rel="stylesheet" href="css/aq-polish.css?v=118">
+  <style>
+    .st-list { display: grid; gap: 10px; }
+    .st-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--line, #e2e8f0); border-radius: 14px; background: var(--card, #fff); }
+    .st-row b { font-size: 15px; }
+    .st-row small { display: block; color: var(--muted, #64748b); font-weight: 600; font-size: 12.5px; margin-top: 2px; }
+    .st-dot { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; font-size: 13.5px; white-space: nowrap; }
+    .st-dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+    .st-dot.ok { color: #047857; } .st-dot.ok::before { background: #10b981; }
+    .st-dot.bad { color: #b91c1c; } .st-dot.bad::before { background: #ef4444; }
+    .st-sum { padding: 16px; border-radius: 14px; font-weight: 900; font-size: 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+    .st-sum.ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .st-sum.bad { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .st-sum.wait { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
+    .help { display: grid; gap: 10px; margin-top: 22px; }
+    .help a, .help button { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line, #e2e8f0); border-radius: 14px; background: var(--card, #fff); color: inherit; text-decoration: none; font: inherit; font-weight: 800; cursor: pointer; text-align: right; width: 100%; }
+    .help i { color: #00857a; font-size: 18px; width: 22px; text-align: center; }
+    .help small { display: block; color: var(--muted, #64748b); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-in">
+    <a class="brand" href="index.html"><img src="icons/logo.svg" alt="" width="98" height="30"><b>أنا عقار</b></a>
+    <a class="back" href="index.html">الرئيسية ←</a>
+  </div></header>
+  <section class="head"><div class="head-in">
+    <h1><i class="fas fa-circle-check"></i> حالة الخدمة والدعم</h1>
+    <p>هل الموقع والتطبيق يعملان الآن؟ وكيف تصل إلى فريق أنا عقار إن واجهتك مشكلة؟</p>
+  </div></section>
+  <main>
+    <div class="st-sum wait" id="sum"><i class="fas fa-rotate"></i> جاري الفحص…</div>
+    <div class="st-list">
+      <div class="st-row"><span><b>الموقع والتطبيق</b><small>فتح الصفحات وعرض الإعلانات</small></span><span class="st-dot ok" id="s-site">يعمل</span></div>
+      <div class="st-row"><span><b>قاعدة البيانات</b><small>الإعلانات والوسطاء ودليل الخدمات</small></span><span class="st-dot" id="s-db">…</span></div>
+      <div class="st-row"><span><b>الحسابات وتسجيل الدخول</b><small>إنشاء الحساب والدخول واستعادة كلمة المرور</small></span><span class="st-dot" id="s-auth">…</span></div>
+      <div class="st-row"><span><b>الصور والملفات</b><small>صور الإعلانات ورفعها</small></span><span class="st-dot" id="s-storage">…</span></div>
+    </div>
+    <p class="hint" id="checkedAt" style="margin-top:10px"></p>
+
+    <h2 style="margin-top:26px;font-size:19px;font-weight:900">تواصل مع الدعم</h2>
+    <div class="help">
+      <button type="button" id="chatBtn"><i class="fas fa-comments"></i><span>الدردشة المباشرة<small>أسرع طريقة؛ نرد عليك داخل الموقع</small></span></button>
+      <a href="mailto:info@anaaqar.com"><i class="fas fa-envelope"></i><span>info@anaaqar.com<small>للاستفسارات والمشكلات التقنية وطلبات الوسطاء والشركات</small></span></a>
+      <a href="report.html?kind=site"><i class="fas fa-flag"></i><span>الإبلاغ عن مشكلة<small>يصل البلاغ إلى الإدارة مباشرة</small></span></a>
+    </div>
+  </main>
+  <script>
+  (function () {
+    const $ = (id) => document.getElementById(id);
+    const set = (id, ok) => { const el = $(id); el.className = 'st-dot ' + (ok ? 'ok' : 'bad'); el.textContent = ok ? 'يعمل' : 'متعطّل'; return ok; };
+    const timeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r({ timeout: true }), ms))]);
+    async function check() {
+      const base = 'https://mejkpckkdbmczzypzkkr.supabase.co';
+      const [db, auth, st] = await Promise.all([
+        timeout(supabaseClient.from('aq_public_settings').select('key').limit(1), 8000).then((r) => !r.timeout && !r.error).catch(() => false),
+        timeout(fetch(base + '/auth/v1/health', { headers: { apikey: SUPABASE_ANON_KEY } }), 8000).then((r) => !!(r && r.ok)).catch(() => false),
+        timeout(fetch(base + '/storage/v1/version', { headers: { apikey: SUPABASE_ANON_KEY } }), 8000).then((r) => !!(r && (r.ok || r.status === 404 || r.status === 400))).catch(() => false)
+      ]);
+      const all = [set('s-db', db), set('s-auth', auth), set('s-storage', st)].every(Boolean);
+      const s = $('sum'); s.className = 'st-sum ' + (all ? 'ok' : 'bad');
+      s.innerHTML = all ? '<i class="fas fa-circle-check"></i> كل الخدمات تعمل بشكل طبيعي' : '<i class="fas fa-triangle-exclamation"></i> بعض الخدمات لا تستجيب الآن، نعمل على حلها. يمكنك مراسلتنا أدناه.';
+      $('checkedAt').textContent = 'آخر فحص: ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    }
+    check();
+    $('chatBtn').onclick = () => { if (window.AQEngage && AQEngage.openChat) AQEngage.openChat(); else location.href = 'mailto:info@anaaqar.com'; };
+  })();
+  </script>
+  <script src="js/aq-engage.js?v=124" defer></script>
+  <script src="js/aq-back.js?v=118" defer></script>
+</body>
+</html>
