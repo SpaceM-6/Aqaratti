@@ -143,6 +143,8 @@ window.aqCaptchaToken = async function () {
     setTimeout(() => done(), 90000);
   });
 };
+// تحميل Turnstile مبكرًا حين يبدأ الزائر كتابة بريده أو كلمة مروره، فلا ينتظر عند الضغط على «دخول»
+try { document.addEventListener('focusin', (e) => { const t = e.target; if (t && t.matches && t.matches('input[type=password],input[type=email]') && /(^|\.)anaaqar\.com$/.test(location.hostname)) aqLoadTurnstile().catch(() => {}); }); } catch (e) {}
 (function aqWrapAuthWithCaptcha() {
   const a = supabaseClient.auth;
   const wrap = (name, inject) => {
@@ -422,7 +424,9 @@ function mapSupabasePropertyToAnaAqar(row) {
     imagesList: images,
     totalImagesCount: images.length,
     description: row.description,
-    isVerified: !!row.license_number,
+    // «وسيط موثّق»: رخصة المعلن مطابقة لسجل دائرة الأراضي والأملاك وسارية (check_license_at — supabase/dld_registry.sql)،
+    // أو مكتب مطابق لسجل الدائرة برقم ORN (supabase/agency_dld_verify.sql). كتابة رقم الرخصة وحده لا تكفي.
+    isVerified: !!row.check_license_at || !!(row.listing_agencies && row.listing_agencies.dld_orn),
     permitNumber: row.permit_number || null,
     permitQrUrl: /^https:\/\//.test(row.permit_qr_url || '') ? row.permit_qr_url : null,
     completionStatus: row.completion_status || null,
@@ -580,7 +584,7 @@ function aqIsNew(p) {
 async function fetchApprovedSupabaseProperties() {
   try {
     // الخادم يعيد 200 صف كحد أقصى في كل طلب، فنقرأ على دفعات حتى نهاية النتائج
-    const cols = '*, profiles(' + (await aqProfileCols()) + '), listing_agencies(id,slug,name)';
+    const cols = '*, profiles(' + (await aqProfileCols()) + '), listing_agencies(id,slug,name,dld_orn)';
     let data = [], error = null;
     for (let off = 0; off < 20000;) {
       const r = await supabaseClient.from('properties').select(cols).eq('status', 'approved')
@@ -602,7 +606,7 @@ async function fetchApprovedStays() {
   try {
     const { data, error } = await supabaseClient
       .from('properties')
-      .select('*, profiles(' + (await aqProfileCols()) + '), listing_agencies(id,slug,name)')
+      .select('*, profiles(' + (await aqProfileCols()) + '), listing_agencies(id,slug,name,dld_orn)')
       .eq('status', 'approved').eq('rent_period', 'daily').limit(500);
     if (error || !data) return [];
     return aqMarkLocked(data.map(mapSupabasePropertyToAnaAqar));
@@ -616,7 +620,7 @@ async function fetchOneApprovedSupabaseProperty(rawId) {
   try {
     const { data, error } = await supabaseClient
       .from('properties')
-      .select('*, profiles(' + (await aqProfileCols()) + '), listing_agencies(id,slug,name)')
+      .select('*, profiles(' + (await aqProfileCols()) + '), listing_agencies(id,slug,name,dld_orn)')
       .eq('id', rawId)
       .eq('status', 'approved')
       .single();
