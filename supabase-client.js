@@ -40,7 +40,7 @@
   try {
     if (localStorage.getItem('anaaqar_lang_code') !== 'en' || document.querySelector('script[src*="aq-en.js"]')) return;
     document.documentElement.setAttribute('dir', 'ltr');
-    const s = document.createElement('script'); s.src = '/js/aq-en.js?v=1'; s.async = false; document.head.appendChild(s);
+    const s = document.createElement('script'); s.src = '/js/aq-en.js?v=2'; s.async = false; document.head.appendChild(s);
   } catch (e) {}
 })();
 

@@ -1,0 +1,71 @@
+# نسخة احتياطية أسبوعية لصور «أنا عقار» وملفاتها (Supabase Storage) إلى Cloudflare R2.
+#
+# لماذا؟ نسخ Supabase اليومية تشمل قاعدة البيانات فقط، لا الصور والملفات المرفوعة.
+#
+# • نسخ تراكمي: يُرفع الجديد والمتغيّر فقط، ولا يُحذف من النسخة شيء حتى لو حُذف من الموقع
+#   (فتبقى الصور المحذوفة بالخطأ قابلة للاسترجاع).
+# • يعمل كل جمعة فجرًا، ويمكن تشغيله يدويًا: Actions → storage-backup → Run workflow.
+# • يحتاج خمسة أسرار في Settings → Secrets and variables → Actions:
+#     SUPABASE_S3_KEY_ID / SUPABASE_S3_SECRET   (Supabase → Storage → S3 → New access key)
+#     R2_ACCOUNT_ID / R2_KEY_ID / R2_SECRET      (Cloudflare → R2 → Manage API tokens، صلاحية Object Read & Write على حاوية النسخ)
+#   وإن لم تُضَف بعد يتوقف بهدوء برسالة توضيحية دون فشل.
+# • الاسترجاع: نفس الأمر بالعكس (rclone copy r2:… supa:…)، أو تنزيل الملفات من لوحة R2.
+name: storage-backup
+
+on:
+  schedule:
+    - cron: '17 1 * * 5'   # الجمعة 03:17 بتوقيت القاهرة
+  workflow_dispatch:
+
+concurrency:
+  group: storage-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      BUCKETS: 'property-images broker-images broker-office-logos broker-logos developer-logos'
+      DEST_BUCKET: 'anaaqar-storage-backup'
+      HAS_KEYS: ${{ secrets.SUPABASE_S3_KEY_ID != '' && secrets.SUPABASE_S3_SECRET != '' && secrets.R2_ACCOUNT_ID != '' && secrets.R2_KEY_ID != '' && secrets.R2_SECRET != '' }}
+    steps:
+      - name: Check keys
+        if: env.HAS_KEYS != 'true'
+        run: echo "::notice::لم تُضَف مفاتيح النسخ الاحتياطي بعد (Supabase S3 و R2) — لم يُنسخ شيء."
+
+      - name: Install rclone
+        if: env.HAS_KEYS == 'true'
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null && rclone version | head -1
+
+      - name: Copy storage to R2
+        if: env.HAS_KEYS == 'true'
+        env:
+          RCLONE_CONFIG_SUPA_TYPE: s3
+          RCLONE_CONFIG_SUPA_PROVIDER: Other
+          RCLONE_CONFIG_SUPA_ENDPOINT: https://mejkpckkdbmczzypzkkr.storage.supabase.co/storage/v1/s3
+          RCLONE_CONFIG_SUPA_REGION: eu-central-1
+          RCLONE_CONFIG_SUPA_FORCE_PATH_STYLE: 'true'
+          RCLONE_CONFIG_SUPA_ACCESS_KEY_ID: ${{ secrets.SUPABASE_S3_KEY_ID }}
+          RCLONE_CONFIG_SUPA_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET }}
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET }}
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: 'true'
+        run: |
+          fail=0
+          for b in $BUCKETS; do
+            echo "::group::$b"
+            # copy (لا sync): لا يحذف من النسخة أي ملف
+            rclone copy "supa:$b" "r2:$DEST_BUCKET/$b" \
+              --transfers 16 --checkers 32 --size-only --fast-list \
+              --retries 5 --low-level-retries 20 --stats 60s --stats-one-line --stats-log-level NOTICE || fail=1
+            echo "::endgroup::"
+          done
+          echo "## النسخ الاحتياطي $(date -u +%F)" >> "$GITHUB_STEP_SUMMARY"
+          for b in $BUCKETS; do
+            echo "- $b: $(rclone size "r2:$DEST_BUCKET/$b" --json | python3 -c 'import json,sys;d=json.load(sys.stdin);print(f"{d[\"count\"]} ملف، {d[\"bytes\"]/1048576:.0f} م.ب")')" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit $fail

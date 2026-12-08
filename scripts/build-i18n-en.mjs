@@ -76,12 +76,30 @@ const out = `/* ⚠️ ملف مُولَّد: عدّل scripts/i18n-en-dict.mjs 
       let rules; try { rules = sh.cssRules; } catch (e) { continue; }
       flipped.add(sh);
       (function f(list) { for (const r of list) {
-        if (r.style) { if (r.style.textAlign === 'right') r.style.textAlign = 'left'; if (r.style.direction === 'rtl') r.style.direction = 'ltr'; }
+        if (r.style) {
+          if (r.style.textAlign === 'right') r.style.textAlign = 'left';
+          if (r.style.direction === 'rtl') r.style.direction = 'ltr';
+          // خط التمييز الجانبي (border-right وحده) ينتقل إلى اليسار
+          const br = r.style.borderRight, bl = r.style.borderLeft;
+          if (br && !bl && !r.style.borderTop) { r.style.borderLeft = br; r.style.borderRight = ''; }
+          else if (r.style.borderRightWidth && !r.style.borderLeftWidth && !r.style.borderTopWidth) { r.style.borderLeft = r.style.borderRightWidth + ' ' + r.style.borderRightStyle + ' ' + r.style.borderRightColor; r.style.borderRight = ''; }
+        }
         if (r.cssRules) f(r.cssRules);
       } })(rules);
     }
   }
-  document.addEventListener('DOMContentLoaded', () => { walk(document.body); flipSheets(); });
+  // الصفحات القانونية: تنبيه أن النص العربي هو المرجع
+  function legalNote() {
+    if (!/(privacy-policy|terms-of-service|ad-rules|account-deletion)\.html$/.test(location.pathname) || document.getElementById('aqEnLegal')) return;
+    const n = document.createElement('div'); n.id = 'aqEnLegal'; n.className = 'notranslate';
+    n.style.cssText = 'margin:12px auto;max-width:900px;padding:10px 14px;border:1px solid #fde68a;background:#fffbeb;color:#92400e;border-radius:10px;font-size:13px;line-height:1.6';
+    n.textContent = 'This English translation is provided for convenience. In case of any difference, the Arabic text prevails.';
+    const h = document.querySelector('h1'); const box = h && h.closest('header, section, div');
+    if (box && box.parentNode && box !== document.body) box.parentNode.insertBefore(n, box.nextSibling);
+    else document.body.insertBefore(n, document.body.firstChild);
+  }
+  const ready = () => { walk(document.body); flipSheets(); legalNote(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
   window.addEventListener('load', flipSheets);
   window.AQEn = { tr };
 })();
