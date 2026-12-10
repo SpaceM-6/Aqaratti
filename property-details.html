@@ -758,7 +758,11 @@
 
           <div style="background:var(--dubizzle-bg); border-radius:10px; padding:12px; margin-bottom:14px;">
             <div style="display:flex; gap:4px; margin-bottom:8px;" id="reviewStarsInput">
-              ${[1,2,3,4,5].map(n => `<i class="fas fa-star" data-star="${n}" onclick="setReviewRating(${n})" style="cursor:pointer; color:#cbd5e1; font-size:20px;"></i>`).join('')}
+              <i class="fas fa-star" data-star="1" onclick="setReviewRating(1)" role="button" tabindex="0" aria-label="1 من 5" style="cursor:pointer; color:#cbd5e1; font-size:24px; padding:4px;"></i>
+              <i class="fas fa-star" data-star="2" onclick="setReviewRating(2)" role="button" tabindex="0" aria-label="2 من 5" style="cursor:pointer; color:#cbd5e1; font-size:24px; padding:4px;"></i>
+              <i class="fas fa-star" data-star="3" onclick="setReviewRating(3)" role="button" tabindex="0" aria-label="3 من 5" style="cursor:pointer; color:#cbd5e1; font-size:24px; padding:4px;"></i>
+              <i class="fas fa-star" data-star="4" onclick="setReviewRating(4)" role="button" tabindex="0" aria-label="4 من 5" style="cursor:pointer; color:#cbd5e1; font-size:24px; padding:4px;"></i>
+              <i class="fas fa-star" data-star="5" onclick="setReviewRating(5)" role="button" tabindex="0" aria-label="5 من 5" style="cursor:pointer; color:#cbd5e1; font-size:24px; padding:4px;"></i>
             </div>
             <textarea id="reviewCommentInput" placeholder="شاركنا رأيك بهذا العقار (اختياري)..." style="width:100%; min-height:60px; padding:8px; border:1px solid var(--dubizzle-border); border-radius:8px; font-family:inherit; font-size:12.5px; resize:vertical;"></textarea>
             <button onclick="handleSubmitReview()" style="margin-top:8px; background:var(--primary-turquoise); color:#fff; border:none; border-radius:8px; padding:9px 18px; font-weight:800; font-size:12px; cursor:pointer;">إرسال التقييم</button>
