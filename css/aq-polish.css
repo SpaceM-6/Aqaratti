@@ -92,3 +92,22 @@ a { text-underline-offset: 0.2em; }
   nav.navbar { display:flex; justify-content:space-between; align-items:center; gap:10px; }
   nav.navbar > a:not(.brand-logo) { font-size:14px !important; }
 }
+
+/* ===== مساحة لمس أوسع للأزرار والروابط الصغيرة (دون تغيير شكلها) =====
+   توصيات اللمس: 44×44 تقريبًا. نوسّع منطقة الضغط بطبقة شفافة حول العنصر. */
+.nav-back-link, .breadcrumbs-bar a, .btn-add-nav, .btn-fav-nav, .custom-country-btn, .instant-btn,
+.pwa-install-close, .aqad-h a, .aq-block-title a {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-back-link::after, .breadcrumbs-bar a::after, .btn-add-nav::after, .btn-fav-nav::after, .custom-country-btn::after,
+.instant-btn::after, .pwa-install-close::after, .aqad-h a::after, .aq-block-title a::after {
+  content: ''; position: absolute; inset: -8px -4px;
+}
+.pwa-install-close::after { inset: -8px; }
+/* ردّ فعل لمسي واضح عند الضغط */
+@media (hover: none) {
+  a:active, button:active, [role="button"]:active { opacity: .78; transition: opacity .08s; }
+}
+/* تركيز واضح لمن يستعمل لوحة المفاتيح */
+a:focus-visible, button:focus-visible { outline: 2px solid #00857a; outline-offset: 2px; border-radius: 6px; }

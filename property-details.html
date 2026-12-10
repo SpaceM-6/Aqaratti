@@ -569,7 +569,7 @@
     [data-theme="dark"] .near-chips button { background:#162039; color:#e2e8f0; }
     [data-theme="dark"] .plan-img { background:#0f172a; }
   </style>
-  <link rel="stylesheet" href="css/aq-polish.css?v=118">
+  <link rel="stylesheet" href="css/aq-polish.css?v=119">
 </head>
 <body>
 
@@ -593,14 +593,14 @@
     <!-- المعرض المتجاوب -->
     <div class="gallery-slider-box">
       <span class="gallery-badge-trucheck" id="galleryTrucheckBadge" style="display:none;"><i class="fas fa-check-circle"></i> إعلان موثّق</span>
-      <button class="gallery-fav-btn" id="detailsFavBtn" onclick="toggleDetailsFavorite()"><i class="fas fa-heart"></i></button>
+      <button class="gallery-fav-btn" id="detailsFavBtn" onclick="toggleDetailsFavorite()" aria-label="أضف إلى المفضلة"><i class="fas fa-heart"></i></button>
       <button class="gallery-fav-btn" style="left:62px" aria-label="مشاركة" onclick="window.AQAds && AQAds.share({ images: (typeof propertyImagesList !== 'undefined' ? propertyImagesList : []), url: 'https://anaaqar.com/property-details.html?id=' + encodeURIComponent(new URLSearchParams(location.search).get('id') || ''), title: document.title })"><i class="fas fa-share-nodes"></i></button>
 
       <div class="main-image-viewer-container">
-        <button class="nav-arrow-btn prev-btn" onclick="prevPropertyImage()"><i class="fas fa-chevron-right"></i></button>
+        <button class="nav-arrow-btn prev-btn" onclick="prevPropertyImage()" aria-label="الصورة السابقة"><i class="fas fa-chevron-right"></i></button>
         <div class="gallery-swipe-track" id="gallerySwipeTrack"></div>
         <img id="mainPropImg" style="display:none;" alt="صورة العقار">
-        <button class="nav-arrow-btn next-btn" onclick="nextPropertyImage()"><i class="fas fa-chevron-left"></i></button>
+        <button class="nav-arrow-btn next-btn" onclick="nextPropertyImage()" aria-label="الصورة التالية"><i class="fas fa-chevron-left"></i></button>
       </div>
 
       <div class="expand-image-badge" onclick="openLightboxModal()">
