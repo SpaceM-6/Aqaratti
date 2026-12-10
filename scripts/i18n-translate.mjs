@@ -36,6 +36,7 @@ async function translateBatch(texts, tl) {
 function protect(s) { const m = []; const t = s.replace(KEEP, (x) => { m.push(x); return `[[${m.length - 1}]]`; }); return { t, m }; }
 function restore(s, m) { return s.replace(/\[\[\s*(\d+)\s*\]\]/g, (_, i) => m[+i] ?? _); }
 
+fs.mkdirSync(path.join(ROOT, 'scripts/i18n'), { recursive: true });
 for (const lang of langs) {
   const file = path.join(ROOT, 'scripts/i18n', lang + '.json');
   const T = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
