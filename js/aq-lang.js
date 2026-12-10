@@ -142,11 +142,19 @@
     ensureGT();
   }
 
+  // إعادة تحميل نظيفة باللغة الجديدة (الوسم في الرابط تقرؤه أداة الترجمة قبل أي شيء)
+  function reloadTo(code) {
+    const u = location.href.split('#')[0];
+    if (code === 'ar') { location.replace(u); return; }
+    location.replace(u + '#googtrans(ar|' + code + ')');
+    setTimeout(() => location.reload(), 50);
+  }
+
   // ---------- تبديل اللغة دون إعادة تحميل ----------
   window.aqSwitchLanguage = function (code, name, dir) {
     ls.set('anaaqar_lang_code', code); ls.set('anaaqar_lang_name', name || code); ls.set('anaaqar_lang_dir', dir || (RTL[code] ? 'rtl' : 'ltr'));
     setCookie(code);
-    if (code === 'ar' || (LANG !== 'ar' && LANG !== code)) { location.reload(); return; } // الرجوع للعربية أو التبديل بين لغتين: صفحة نظيفة
+    if (code === 'ar' || (LANG !== 'ar' && LANG !== code)) { reloadTo(code); return; } // الرجوع للعربية أو التبديل بين لغتين: صفحة نظيفة
     LANG = code;
     activate(code);
     const t0 = Date.now();
@@ -157,9 +165,18 @@
     })();
   };
 
+  // أي تغيير مباشر في قائمة أداة الترجمة بعد ترجمة الصفحة: نعيد التحميل باللغة الجديدة كي لا تختلط لغتان
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t || !t.classList || !t.classList.contains('goog-te-combo') || !e.isTrusted) return;
+    const code = t.value; if (!code || code === LANG) return;
+    if (LANG !== 'ar') { ls.set('anaaqar_lang_code', code); setCookie(code); reloadTo(code); }
+  }, true);
+
   // ---------- عند فتح أي صفحة ----------
   if (LANG && LANG !== 'ar') {
-    if (!/(^|;\s*)googtrans=\/ar\//.test(document.cookie)) setCookie(LANG);
+    const m = document.cookie.match(/(?:^|;\s*)googtrans=\/ar\/([^;]+)/);
+    if (!m || m[1] !== LANG) setCookie(LANG);
     activate(LANG);
   }
 })();
