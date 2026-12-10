@@ -7,14 +7,20 @@ const ctx = { window: {}, console }; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/aq-areas.js'), 'utf8'), ctx);
 const dict = { ...DICT };
 for (const a of (ctx.window.AQAreas && ctx.window.AQAreas.AREAS) || []) if (a.ar && a.en && !dict[a.ar]) dict[a.ar] = a.en;
-const out = `/* ⚠️ ملف مُولَّد: عدّل scripts/i18n-en-dict.mjs ثم شغّل node scripts/build-i18n-en.mjs
-   الواجهة الإنجليزية لـ«أنا عقار»: ترجمة مراجعة للنصوص الأساسية وأسماء المناطق، تُطبَّق حين تكون لغة الموقع الإنجليزية.
-   ما لا يوجد في القاموس تترجمه أداة الترجمة التلقائية كما كان. */
+const LEGAL = {
+  en: 'This English translation is provided for convenience. In case of any difference, the Arabic text prevails.',
+};
+const LEGAL_DEFAULT = 'This translation is provided for convenience. In case of any difference, the Arabic text prevails.';
+function gen(lang, d, pats, rtl) {
+  const legal = LEGAL[lang] || LEGAL_DEFAULT;
+  return `/* ⚠️ ملف مُولَّد (node scripts/build-i18n-en.mjs). واجهة «أنا عقار» بلغة ${lang}: نصوص الواجهة مترجمة مسبقًا فتظهر فورًا،
+   وما ليس في القاموس (كعناوين الإعلانات) تكمله أداة الترجمة التلقائية. */
 (function () {
   'use strict';
-  if (window.__aqEn) return; window.__aqEn = 1;
-  const D = new Map(Object.entries(${JSON.stringify(dict)}));
-  const P = [${PATTERNS.map(([r, s]) => `[${r.toString()}, ${JSON.stringify(s)}]`).join(', ')}];
+  if (window.__aqI18n) return; window.__aqI18n = '${lang}';
+  const LTR = ${!rtl};
+  const D = new Map(Object.entries(${JSON.stringify(d)}));
+  const P = [${pats.map(([r, s]) => `[${r.toString()}, ${JSON.stringify(s)}]`).join(', ')}];
   const AR = /[\\u0600-\\u06FF]/;
   const norm = (t) => t.replace(/\\s+/g, ' ').trim();
   function tr(t) {
@@ -37,13 +43,15 @@ const out = `/* ⚠️ ملف مُولَّد: عدّل scripts/i18n-en-dict.mjs 
     const v = n.nodeValue; const r = tr(v); if (r == null) return;
     const lead = v.match(/^\\s*/)[0], trail = v.match(/\\s*$/)[0];
     const nv = lead + r + trail; if (nv !== v) n.nodeValue = nv;
+    // ترجمة مراجعة: لا تعيد أداة الترجمة التلقائية ترجمتها
+    const p = n.parentElement; if (p && p.childNodes.length === 1 && p.classList && !p.classList.contains('notranslate')) p.classList.add('notranslate');
   }
   const ATTRS = ['placeholder', 'title', 'aria-label'];
   function el(e) {
     if (e.closest && e.closest('script,style,[contenteditable="true"],.notranslate')) return;
     for (const a of ATTRS) { const v = e.getAttribute && e.getAttribute(a); if (v) { const r = tr(v); if (r != null) e.setAttribute(a, r); } }
-    if (e.style) { if (e.style.textAlign === 'right') e.style.textAlign = 'left'; if (e.style.direction === 'rtl') e.style.direction = 'ltr'; }
-    if (e !== document.documentElement && e.getAttribute && e.getAttribute('dir') === 'rtl') e.setAttribute('dir', 'ltr');
+    if (LTR && e.style) { if (e.style.textAlign === 'right') e.style.textAlign = 'left'; if (e.style.direction === 'rtl') e.style.direction = 'ltr'; }
+    if (LTR && e !== document.documentElement && e.getAttribute && e.getAttribute('dir') === 'rtl') e.setAttribute('dir', 'ltr');
     if (e.tagName === 'INPUT' && (e.type === 'button' || e.type === 'submit') && e.value) { const r = tr(e.value); if (r != null) e.value = r; }
   }
   function walk(root) {
@@ -56,8 +64,8 @@ const out = `/* ⚠️ ملف مُولَّد: عدّل scripts/i18n-en-dict.mjs 
     });
     let n; while ((n = w.nextNode())) { if (n.nodeType === 3) textNode(n); else el(n); }
   }
-  document.documentElement.setAttribute('lang', 'en'); document.documentElement.setAttribute('dir', 'ltr');
-  document.documentElement.classList.add('aq-en');
+  document.documentElement.setAttribute('lang', '${lang}'); document.documentElement.setAttribute('dir', LTR ? 'ltr' : 'rtl');
+  document.documentElement.classList.add('aq-i18n', 'aq-${lang}');
   const t = document.querySelector('title'); if (t) { const r = tr(t.textContent.split('|')[0]); if (r) t.textContent = r + ' | AnaAqar'; }
   const mo = new MutationObserver((ms) => {
     for (const m of ms) {
@@ -71,6 +79,7 @@ const out = `/* ⚠️ ملف مُولَّد: عدّل scripts/i18n-en-dict.mjs 
   // قواعد CSS المكتوبة للعربية: محاذاة يمين واتجاه rtl ← يسار وltr
   const flipped = new WeakSet();
   function flipSheets() {
+    if (!LTR) return;
     for (const sh of document.styleSheets) {
       if (flipped.has(sh)) continue;
       let rules; try { rules = sh.cssRules; } catch (e) { continue; }
@@ -93,7 +102,7 @@ const out = `/* ⚠️ ملف مُولَّد: عدّل scripts/i18n-en-dict.mjs 
     if (!/(privacy-policy|terms-of-service|ad-rules|account-deletion)\.html$/.test(location.pathname) || document.getElementById('aqEnLegal')) return;
     const n = document.createElement('div'); n.id = 'aqEnLegal'; n.className = 'notranslate';
     n.style.cssText = 'margin:12px auto;max-width:900px;padding:10px 14px;border:1px solid #fde68a;background:#fffbeb;color:#92400e;border-radius:10px;font-size:13px;line-height:1.6';
-    n.textContent = 'This English translation is provided for convenience. In case of any difference, the Arabic text prevails.';
+    n.textContent = ${JSON.stringify(legal)};
     const h = document.querySelector('h1'); const box = h && h.closest('header, section, div');
     if (box && box.parentNode && box !== document.body) box.parentNode.insertBefore(n, box.nextSibling);
     else document.body.insertBefore(n, document.body.firstChild);
@@ -101,8 +110,37 @@ const out = `/* ⚠️ ملف مُولَّد: عدّل scripts/i18n-en-dict.mjs 
   const ready = () => { walk(document.body); flipSheets(); legalNote(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
   window.addEventListener('load', flipSheets);
-  window.AQEn = { tr };
+  window.AQI18n = { lang: '${lang}', tr };
+  if ('${lang}' === 'en') window.AQEn = window.AQI18n;
 })();
 `;
-fs.writeFileSync(path.join(ROOT, 'js/aq-en.js'), out);
-console.log('js/aq-en.js', Object.keys(dict).length, 'entries,', out.length, 'bytes');
+}
+fs.mkdirSync(path.join(ROOT, 'js/i18n'), { recursive: true });
+const RTL = { fa: 1, ur: 1 };
+const crypto = await import('node:crypto');
+const hash = crypto.createHash('sha1');
+const en = gen('en', dict, PATTERNS, false);
+fs.writeFileSync(path.join(ROOT, 'js/aq-en.js'), en);
+fs.writeFileSync(path.join(ROOT, 'js/i18n/en.js'), en); hash.update(en);
+console.log('en', Object.keys(dict).length);
+// بقية اللغات: scripts/i18n/<lang>.json (مفتاحها النص الإنجليزي) — تولّدها ‎.github/workflows/i18n.yml‎
+const TDIR = path.join(ROOT, 'scripts/i18n');
+const langs = [];
+if (fs.existsSync(TDIR)) for (const f of fs.readdirSync(TDIR).sort()) {
+  if (!f.endsWith('.json')) continue;
+  const lang = f.replace(/\.json$/, '');
+  const T = JSON.parse(fs.readFileSync(path.join(TDIR, f), 'utf8'));
+  const d = {};
+  for (const [ar, e] of Object.entries(dict)) if (T[e]) d[ar] = T[e];
+  if (T.__legal) LEGAL[lang] = T.__legal;
+  const out = gen(lang, d, [], !!RTL[lang]);
+  fs.writeFileSync(path.join(ROOT, 'js/i18n/' + lang + '.js'), out); hash.update(out); langs.push(lang);
+  console.log(lang, Object.keys(d).length);
+}
+// رقم نسخة القواميس داخل js/aq-lang.js ليتحدّث الكاش عند كل بناء
+const v = hash.digest('hex').slice(0, 8);
+const lp = path.join(ROOT, 'js/aq-lang.js');
+let L = fs.readFileSync(lp, 'utf8');
+L = L.replace(/const I18N_V = '[^']*';/, `const I18N_V = '${v}';`).replace(/const I18N_LANGS = '[^']*';/, `const I18N_LANGS = '${['en', ...langs].join(',')}';`);
+fs.writeFileSync(lp, L);
+console.log('i18n version', v);

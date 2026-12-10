@@ -1,0 +1,35 @@
+# ترجمة واجهة «أنا عقار» إلى كل لغات الموقع مسبقًا (حتى تظهر فورًا دون انتظار الترجمة التلقائية).
+# يعمل عند تعديل القاموس، أو يدويًا من Actions → i18n → Run workflow.
+name: i18n
+on:
+  workflow_dispatch:
+    inputs:
+      langs:
+        description: 'لغات بعينها (مثل fr,ru) — اتركه فارغًا لكل اللغات'
+        required: false
+  push:
+    branches: [main]
+    paths: ['scripts/i18n-en-dict.mjs', 'js/aq-areas.js', 'scripts/i18n-translate.mjs']
+permissions:
+  contents: write
+concurrency: { group: i18n, cancel-in-progress: false }
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Translate UI strings
+        run: node scripts/i18n-translate.mjs "${{ github.event.inputs.langs }}"
+      - name: Build language files
+        run: node scripts/build-i18n-en.mjs
+      - name: Commit
+        run: |
+          git config user.name "AnaAqar i18n bot"
+          git config user.email "info@anaaqar.com"
+          git add scripts/i18n js/i18n js/aq-en.js js/aq-lang.js
+          if git diff --cached --quiet; then echo "لا جديد"; exit 0; fi
+          git commit -m "ترجمة الواجهة إلى لغات الموقع (تلقائي)"
+          git pull --rebase origin main && git push origin main

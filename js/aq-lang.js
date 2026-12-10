@@ -10,6 +10,9 @@
   const GT_SRC = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
   const LANGS = 'ar,en,ru,zh-CN,fr,es,it,de,tr,fa,ur,hi,sq,bs,bg,hr,cs,da,nl,fil,fi,el,hu,id,ja,ko,no,pl,pt,ro,sv,th,uk,vi';
   const RTL = { ar: 1, fa: 1, ur: 1 };
+  // اللغات التي لها واجهة مترجمة مسبقًا (js/i18n/<lang>.js) — يحدّثها scripts/build-i18n-en.mjs
+  const I18N_V = '925856c6';
+  const I18N_LANGS = 'en';
   const AR = /[؀-ۿ]/;
   const norm = (t) => (t || '').replace(/\s+/g, ' ').trim();
   const ls = {
@@ -136,14 +139,15 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) { harvest(); saveCache(); } });
   }
 
-  function loadEnglish() {
-    if (document.querySelector('script[src*="aq-en.js"]')) return;
-    const s = document.createElement('script'); s.src = '/js/aq-en.js?v=3'; s.async = false; document.head.appendChild(s);
+  function loadDict(code) {
+    if (I18N_LANGS.split(',').indexOf(code) < 0 || document.querySelector('script[data-aq-i18n]')) return;
+    const s = document.createElement('script'); s.src = '/js/i18n/' + code + '.js?v=' + I18N_V; s.async = false; s.setAttribute('data-aq-i18n', code);
+    document.head.appendChild(s);
   }
 
   function activate(code) {
     document.documentElement.setAttribute('dir', RTL[code] ? 'rtl' : 'ltr');
-    if (code === 'en') loadEnglish();
+    loadDict(code);
     startCache();
     ensureGT();
   }
