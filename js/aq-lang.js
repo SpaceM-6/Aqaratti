@@ -62,7 +62,8 @@
   const MAX = 6000;
   let C = {}, KEY = '', dirty = false;
   function loadCache() {
-    KEY = 'aq_tc_' + LANG;
+    KEY = 'aq_tc2_' + LANG;
+    try { Object.keys(localStorage).forEach((k) => { if (/^aq_tc_/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
     try { C = JSON.parse(ls.get(KEY) || '{}') || {}; } catch (e) { C = {}; }
   }
   function saveCache() {
@@ -73,6 +74,11 @@
       const k2 = Object.keys(C); k2.slice(0, k2.length >> 1).forEach((k) => delete C[k]); ls.set(KEY, JSON.stringify(C));
     }
   }
+
+  // كل ترجمة تُحفظ يجب أن تكون فعلًا بخط اللغة المختارة (حتى لا تُحفظ كلمة بلغة أخرى)
+  const SCRIPT = { 'zh-CN': /[\u4e00-\u9fff]/, ja: /[\u3040-\u30ff\u4e00-\u9fff]/, ko: /[\uac00-\ud7af]/, hi: /[\u0900-\u097f]/, th: /[\u0e00-\u0e7f]/,
+    ru: /[\u0400-\u04ff]/, uk: /[\u0400-\u04ff]/, bg: /[\u0400-\u04ff]/, el: /[\u0370-\u03ff]/ };
+  function looksRight(t) { const re = SCRIPT[LANG]; return re ? re.test(t) : /[A-Za-z\u00C0-\u024F]/.test(t); }
 
   const SKIP = 'script,style,noscript,textarea,code,pre,[contenteditable="true"]';
   const watched = []; // عناصر ورقية فيها نص عربي، لالتقاط ترجمتها بعد أن تنجزها الأداة
@@ -108,7 +114,7 @@
       // الأداة تضع الترجمة داخل <font>؛ لا نأخذ إلا ما ترجمته هي، لا ما غيّره كود الصفحة
       if (!el.firstElementChild || el.firstElementChild.tagName !== 'FONT') continue;
       const t = norm(el.textContent);
-      if (t && !AR.test(t) && t !== k) { C[k] = t; dirty = true; got++; watched.splice(i, 1); }
+      if (t && !AR.test(t) && t !== k && looksRight(t)) { C[k] = t; dirty = true; got++; watched.splice(i, 1); }
     }
     if (got) saveCache();
   }
@@ -154,15 +160,8 @@
   window.aqSwitchLanguage = function (code, name, dir) {
     ls.set('anaaqar_lang_code', code); ls.set('anaaqar_lang_name', name || code); ls.set('anaaqar_lang_dir', dir || (RTL[code] ? 'rtl' : 'ltr'));
     setCookie(code);
-    if (code === 'ar' || (LANG !== 'ar' && LANG !== code)) { reloadTo(code); return; } // الرجوع للعربية أو التبديل بين لغتين: صفحة نظيفة
-    LANG = code;
-    activate(code);
-    const t0 = Date.now();
-    (function pick() {
-      const combo = document.querySelector('.goog-te-combo');
-      if (combo && combo.options && combo.options.length > 1) { combo.value = code; combo.dispatchEvent(new Event('change')); return; }
-      if (Date.now() - t0 < 15000) setTimeout(pick, 120); else location.reload();
-    })();
+    // دائمًا صفحة نظيفة باللغة الجديدة: لا تختلط لغتان، والصفحات المحفوظة في الذاكرة تظهر فورًا
+    reloadTo(code);
   };
 
   // أي تغيير مباشر في قائمة أداة الترجمة بعد ترجمة الصفحة: نعيد التحميل باللغة الجديدة كي لا تختلط لغتان
@@ -170,7 +169,7 @@
     const t = e.target;
     if (!t || !t.classList || !t.classList.contains('goog-te-combo') || !e.isTrusted) return;
     const code = t.value; if (!code || code === LANG) return;
-    if (LANG !== 'ar') { ls.set('anaaqar_lang_code', code); setCookie(code); reloadTo(code); }
+    ls.set('anaaqar_lang_code', code); setCookie(code); reloadTo(code);
   }, true);
 
   // ---------- عند فتح أي صفحة ----------
