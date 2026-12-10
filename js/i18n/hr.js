@@ -21,20 +21,24 @@
         const parts = k.split(' · ').map((x) => tr(x) || (AR.test(x) ? null : x));
         if (parts.every((x) => x != null)) r = parts.join(' · ');
       } else if (/ ·$/.test(k)) { const b = tr(k.slice(0, -2)); if (b) r = b + ' ·'; }
+      else if (/^، /.test(k)) { const b = tr(k.slice(2)); if (b) r = ', ' + b; }
     }
-    return r != null && r !== k && !AR.test(r) ? r : null;
+    // الفارسية والأردية تُكتبان بالحروف العربية، فلا نشترط خلوّ الترجمة منها
+    return r != null && r !== k && (!LTR || !AR.test(r)) ? r : null;
   }
+  const mine = new WeakMap(); // ما كتبناه نحن، حتى لا نترجم ترجمتنا مرة أخرى
   function textNode(n) {
-    const v = n.nodeValue; const r = tr(v); if (r == null) return;
+    const v = n.nodeValue; if (mine.get(n) === v) return;
+    const r = tr(v); if (r == null) return;
     const lead = v.match(/^\s*/)[0], trail = v.match(/\s*$/)[0];
-    const nv = lead + r + trail; if (nv !== v) n.nodeValue = nv;
+    const nv = lead + r + trail; if (nv !== v) { mine.set(n, nv); n.nodeValue = nv; }
     // ترجمة مراجعة: لا تعيد أداة الترجمة التلقائية ترجمتها
     const p = n.parentElement; if (p && p.childNodes.length === 1 && p.classList && !p.classList.contains('notranslate')) p.classList.add('notranslate');
   }
   const ATTRS = ['placeholder', 'title', 'aria-label'];
   function el(e) {
     if (e.closest && e.closest('script,style,[contenteditable="true"],.notranslate')) return;
-    for (const a of ATTRS) { const v = e.getAttribute && e.getAttribute(a); if (v) { const r = tr(v); if (r != null) e.setAttribute(a, r); } }
+    for (const a of ATTRS) { const v = e.getAttribute && e.getAttribute(a); if (v && e.getAttribute('data-aq-t-' + a) !== v) { const r = tr(v); if (r != null) { e.setAttribute('data-aq-t-' + a, r); e.setAttribute(a, r); } } }
     if (LTR && e.style) { if (e.style.textAlign === 'right') e.style.textAlign = 'left'; if (e.style.direction === 'rtl') e.style.direction = 'ltr'; }
     if (LTR && e !== document.documentElement && e.getAttribute && e.getAttribute('dir') === 'rtl') e.setAttribute('dir', 'ltr');
     if (e.tagName === 'INPUT' && (e.type === 'button' || e.type === 'submit') && e.value) { const r = tr(e.value); if (r != null) e.value = r; }

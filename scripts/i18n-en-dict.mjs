@@ -561,6 +561,8 @@ export const DICT = {
   "حذف الحساب": "Delete account",
   "يمكنك طلب حذف حسابك وبياناتك من AnaAqar في أي وقت": "You can request deletion of your AnaAqar account and data at any time",
   "تعذر إرسال الطلب حالياً، حاول مرة أخرى لاحقاً.": "Couldn't send the request right now; please try again later.",
+  // أجزاء بطاقات الإعلانات
+  'غرف': 'beds', 'غرفة': 'bed', 'حمام': 'baths', 'حمامات': 'baths', 'سنويًا': 'yearly', 'شهريًا': 'monthly', 'يوميًا': 'daily', '/ سنة': '/ year', '/ شهر': '/ month', 'لليلة': 'per night',
 };
 
 // أنماط لنصوص فيها أرقام (تُطبَّق على النص كاملًا)
