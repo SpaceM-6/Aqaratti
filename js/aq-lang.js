@@ -8,7 +8,7 @@
   if (window.__aqLang) return; window.__aqLang = 1;
 
   const GT_SRC = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
-  const LANGS = 'ar,en,ru,zh-CN,fr,es,it,de,tr,fa,ur,hi,sq,bs,bg,hr,cs,da,nl,fil,fi,el,hu,id,ja,ko,no,pl,pt,ro,sv,th,uk,vi';
+  const LANGS = 'ar,en,ru,zh-CN,fr,es,it,de,tr,fa,ur,hi,sq,bs,bg,hr,cs,da,nl,tl,fi,el,hu,id,ja,ko,no,pl,pt,ro,sv,th,uk,vi';
   const RTL = { ar: 1, fa: 1, ur: 1 };
   const AR = /[؀-ۿ]/;
   const norm = (t) => (t || '').replace(/\s+/g, ' ').trim();
@@ -16,7 +16,10 @@
     get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
   };
+  // جوجل تعرف الفلبينية بالرمز tl لا fil
+  const FIX = { fil: 'tl' };
   let LANG = ls.get('anaaqar_lang_code') || 'ar';
+  if (FIX[LANG]) { LANG = FIX[LANG]; ls.set('anaaqar_lang_code', LANG); }
 
   // ---------- أداة الترجمة ----------
   function hint(rel, href, as) {
@@ -158,6 +161,7 @@
 
   // ---------- تبديل اللغة دون إعادة تحميل ----------
   window.aqSwitchLanguage = function (code, name, dir) {
+    code = FIX[code] || code;
     ls.set('anaaqar_lang_code', code); ls.set('anaaqar_lang_name', name || code); ls.set('anaaqar_lang_dir', dir || (RTL[code] ? 'rtl' : 'ltr'));
     setCookie(code);
     // دائمًا صفحة نظيفة باللغة الجديدة: لا تختلط لغتان، والصفحات المحفوظة في الذاكرة تظهر فورًا
