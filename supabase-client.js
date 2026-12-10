@@ -41,7 +41,7 @@
     if (document.querySelector('script[src*="aq-lang.js"]')) return;
     const code = localStorage.getItem('anaaqar_lang_code');
     if (code && code !== 'ar') document.documentElement.setAttribute('dir', localStorage.getItem('anaaqar_lang_dir') || 'ltr');
-    const s = document.createElement('script'); s.src = '/js/aq-lang.js?v=4'; s.async = false; document.head.appendChild(s);
+    const s = document.createElement('script'); s.src = '/js/aq-lang.js?v=3'; s.async = false; document.head.appendChild(s);
   } catch (e) {}
 })();
 
