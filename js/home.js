@@ -617,9 +617,9 @@
       document.documentElement.setAttribute('dir', dir);
       updateBrandNameForLanguage(langCode);
 
+      if (typeof window.aqSwitchLanguage === 'function') { window.aqSwitchLanguage(langCode, langName, dir); return; }
       document.cookie = "googtrans=/ar/" + langCode + "; path=/; SameSite=Lax";
       document.cookie = "googtrans=/ar/" + langCode + "; path=/; domain=" + window.location.hostname + "; SameSite=Lax";
-
       const translateCombo = document.querySelector('.goog-te-combo');
       if (translateCombo) {
         translateCombo.value = langCode;

@@ -34,13 +34,14 @@
   } catch (e) {}
 })();
 
-// ==================== 🇬🇧 الواجهة الإنجليزية (js/aq-en.js) ====================
-// إذا اختار الزائر الإنجليزية: ترجمة مراجعة للنصوص الأساسية وأسماء المناطق، والباقي تكمله الترجمة التلقائية.
-(function aqLoadEnglish() {
+// ==================== 🌐 لغة الموقع (js/aq-lang.js) ====================
+// تحميل أداة الترجمة بسرعة، وتبديل اللغة دون إعادة تحميل، وذاكرة ترجمة تجعل الصفحات تظهر بلغة الزائر فورًا.
+(function aqLoadLang() {
   try {
-    if (localStorage.getItem('anaaqar_lang_code') !== 'en' || document.querySelector('script[src*="aq-en.js"]')) return;
-    document.documentElement.setAttribute('dir', 'ltr');
-    const s = document.createElement('script'); s.src = '/js/aq-en.js?v=2'; s.async = false; document.head.appendChild(s);
+    if (document.querySelector('script[src*="aq-lang.js"]')) return;
+    const code = localStorage.getItem('anaaqar_lang_code');
+    if (code && code !== 'ar') document.documentElement.setAttribute('dir', localStorage.getItem('anaaqar_lang_dir') || 'ltr');
+    const s = document.createElement('script'); s.src = '/js/aq-lang.js?v=1'; s.async = false; document.head.appendChild(s);
   } catch (e) {}
 })();
 
