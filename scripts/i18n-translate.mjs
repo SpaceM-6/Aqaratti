@@ -17,20 +17,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // أسماء ثابتة لا تُترجم
 const KEEP = /\b(AnaAqar|WhatsApp|Trakheesi|RERA|DLD|DTCM|ROI|BRN|ORN|PDF|QR|CRM|AED|USD|EUR|GBP|SAR|EGP|Matterport|Kuula|YouTube|Supabase|Cloudflare|Google)\b/g;
 
+// نفس خدمة أداة الترجمة في المتصفح: عدة نصوص في طلب واحد، وكل نص يعود في مكانه
 async function translateBatch(texts, tl) {
-  const body = new URLSearchParams({ q: texts.join('\n') });
+  const body = new URLSearchParams(); texts.forEach((t) => body.append('q', t));
   for (let attempt = 0; attempt < 6; attempt++) {
     try {
-      const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${tl}&dt=t`, {
+      const r = await fetch(`https://translate.googleapis.com/translate_a/t?client=gtx&sl=en&tl=${tl}&format=text`, {
         method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body,
       });
       if (r.status === 429 || r.status >= 500) { await sleep(4000 * (attempt + 1)); continue; }
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const j = await r.json();
-      const out = (j[0] || []).map((seg) => seg[0] || '').join('');
-      return out.split('\n');
+      let j = await r.json();
+      if (!Array.isArray(j)) j = [j];
+      return j.map((x) => (Array.isArray(x) ? x[0] : x)).map((x) => (typeof x === 'string' ? x : ''));
     } catch (e) { if (attempt === 5) throw e; await sleep(3000 * (attempt + 1)); }
   }
+  return [];
 }
 // نحمي الأسماء الثابتة من الترجمة
 function protect(s) { const m = []; const t = s.replace(KEEP, (x) => { m.push(x); return `[[${m.length - 1}]]`; }); return { t, m }; }
@@ -44,18 +46,15 @@ for (const lang of langs) {
   let done = 0;
   for (let i = 0; i < todo.length;) {
     const batch = []; let len = 0;
-    while (i < todo.length && batch.length < 60 && len + todo[i].length < 3500) { batch.push(todo[i]); len += todo[i].length + 1; i++; }
+    while (i < todo.length && batch.length < 100 && len + todo[i].length < 4500) { batch.push(todo[i]); len += todo[i].length + 1; i++; }
     const prot = batch.map(protect);
     let res = await translateBatch(prot.map((p) => p.t), API[lang] || lang);
-    if (!res || res.length !== batch.length) { // اختلف عدد الأسطر: نترجم واحدًا واحدًا
-      res = [];
-      for (const p of prot) { const r = await translateBatch([p.t], API[lang] || lang); res.push((r || []).join(' ')); await sleep(250); }
-    }
+    if (!res || res.length !== batch.length) { console.log(lang, 'batch mismatch', batch.length, res && res.length); res = []; }
     batch.forEach((src, k) => { const v = restore((res[k] || '').trim(), prot[k].m); if (v) { T[src] = v; done++; } });
     await sleep(350);
   }
   T.__legal = T['This translation is provided for convenience. In case of any difference, the Arabic text prevails.'] || T.__legal;
   const sorted = Object.fromEntries(Object.entries(T).sort(([a], [b]) => a.localeCompare(b)));
   fs.writeFileSync(file, JSON.stringify(sorted, null, 0).replace(/","/g, '",\n"') + '\n');
-  console.log(lang, 'new', done, 'total', Object.keys(T).length);
+  console.log(lang, 'new', done, 'total', Object.keys(T).length, 'of', SOURCES.length);
 }
