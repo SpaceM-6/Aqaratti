@@ -11,7 +11,7 @@
   const LANGS = 'ar,en,ru,zh-CN,fr,es,it,de,tr,fa,ur,hi,sq,bs,bg,hr,cs,da,nl,fil,fi,el,hu,id,ja,ko,no,pl,pt,ro,sv,th,uk,vi';
   const RTL = { ar: 1, fa: 1, ur: 1 };
   // اللغات التي لها واجهة مترجمة مسبقًا (js/i18n/<lang>.js) — يحدّثها scripts/build-i18n-en.mjs
-  const I18N_V = '6b32a0d9';
+  const I18N_V = 'c21d32b9';
   const I18N_LANGS = 'en,bg,bs,cs,da,de,el,es,fa,fi,fil,fr,hi,hr,hu,id,it,ja,ko,nl,no,pl,pt,ro,ru,sq,sv,th,tr,uk,ur,vi,zh-CN';
   const AR = /[؀-ۿ]/;
   const norm = (t) => (t || '').replace(/\s+/g, ' ').trim();

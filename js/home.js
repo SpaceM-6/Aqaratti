@@ -841,7 +841,7 @@ function aqRenderHomePage() {
 }
 function renderPropertiesPage(list) {
   const container = document.getElementById('properties-container');
-  container.innerHTML = '';
+  container.innerHTML = ''; container.removeAttribute('aria-busy');
   if (list && list.length > 0) {
     list.forEach((prop, index) => {
       const isVisited = visitedProperties.includes(prop.id.toString());

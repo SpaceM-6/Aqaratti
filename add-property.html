@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <script src="currency.js?v=3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="supabase-client.js?v=142"></script>
+  <script src="supabase-client.js?v=143"></script>
   <script src="js/aq-ai.js?v=134" defer></script>
 
   <!-- 🌐 دعم ترجمة الموقع: نفس لغة الموقع المختارة من الصفحة الرئيسية تُطبَّق هنا تلقائياً -->
@@ -386,7 +386,7 @@
     .ph-x:focus-visible { outline:3px solid var(--primary-turquoise); outline-offset:2px; }
     @media (prefers-reduced-motion: reduce) { .aq-score-bar i { transition:none; } }
 </style>
-  <link rel="stylesheet" href="css/aq-polish.css?v=119">
+  <link rel="stylesheet" href="css/aq-polish.css?v=120">
 </head>
 <body>
 
@@ -608,6 +608,18 @@
             <select id="furnishingInput"><option value="">غير محدد</option><option value="furnished">مفروش</option><option value="unfurnished">غير مفروش</option><option value="partly">مفروش جزئيًا</option></select>
           </div>
         </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="serviceChargeInput">رسوم الخدمة السنوية للمبنى (درهم لكل قدم²) <small style="color:#94a3b8">اختياري</small></label>
+            <input type="number" id="serviceChargeInput" min="0" max="200" step="0.01" inputmode="decimal" placeholder="مثال: 15">
+          </div>
+          <div class="form-group">
+            <label for="parkingFeeInput">رسوم موقف السيارة السنوية (درهم) <small style="color:#94a3b8">اختياري</small></label>
+            <input type="number" id="parkingFeeInput" min="0" step="1" inputmode="numeric" placeholder="اتركه فارغًا إن كان مشمولًا">
+          </div>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:4px 0 8px"><input type="checkbox" id="chillerIncludedInput"> التبريد مشمول (لا رسوم تبريد منفصلة)</label>
+        <p style="font-size:12px;color:#64748b;margin:0 0 12px">تظهر هذه المصاريف للمشتري في صفحة الإعلان، فيعرف التكلفة الحقيقية قبل أن يتصل.</p>
         <div class="grid-2">
           <div class="form-group">
             <label>البحر والإطلالة</label>
@@ -1275,6 +1287,9 @@
         offer_text: document.getElementById('hasOfferInput').checked ? (document.getElementById('offerTextInput').value.trim() || null) : null,
         unit_type: document.getElementById('unitTypeInput').value || null,
         furnishing: document.getElementById('furnishingInput').value || null,
+        ...(Number(document.getElementById('serviceChargeInput').value) > 0 ? { service_charge_psf: Number(document.getElementById('serviceChargeInput').value) } : {}),
+        ...(Number(document.getElementById('parkingFeeInput').value) > 0 ? { parking_fee: Number(document.getElementById('parkingFeeInput').value) } : {}),
+        ...(document.getElementById('chillerIncludedInput').checked ? { chiller_included: true } : {}),
         sea_access: document.getElementById('seaAccessInput').value || null,
         is_luxury: document.getElementById('isLuxuryInput').checked,
         amenities: [...document.querySelectorAll('input[name="amenity"]:checked')].map(x => x.value),
@@ -1310,7 +1325,7 @@
 
       // احتياط: إن لم تُضف الأعمدة الجديدة بعد في قاعدة البيانات (supabase/property_listing_fields.sql)،
       // يُحذف العمود غير الموجود ويُعاد الحفظ بدل أن يفشل نشر الإعلان كله (ورقم التصريح يُحفظ داخل الوصف).
-      const OPTIONAL_COLUMNS = ['permit_number', 'permit_qr_url', 'cheques', 'completion_status', 'no_commission', 'has_offer', 'offer_text', 'subscription_plan', 'trial_ends_at', 'unit_type', 'furnishing', 'sea_access', 'is_luxury', 'amenities', 'nearby', 'image_hashes', 'rent_period', 'stay_category', 'nightly_price', 'max_guests', 'beds', 'min_nights', 'cleaning_fee', 'tourism_fee', 'vat_pct', 'weekly_discount', 'monthly_discount', 'instant_book', 'cancellation_policy', 'house_rules', 'check_in_time', 'check_out_time', 'holiday_permit', 'accessibility', 'area', 'developer_name', 'tour_url', 'floor_plan_urls'];
+      const OPTIONAL_COLUMNS = ['service_charge_psf', 'parking_fee', 'chiller_included', 'permit_number', 'permit_qr_url', 'cheques', 'completion_status', 'no_commission', 'has_offer', 'offer_text', 'subscription_plan', 'trial_ends_at', 'unit_type', 'furnishing', 'sea_access', 'is_luxury', 'amenities', 'nearby', 'image_hashes', 'rent_period', 'stay_category', 'nightly_price', 'max_guests', 'beds', 'min_nights', 'cleaning_fee', 'tourism_fee', 'vat_pct', 'weekly_discount', 'monthly_discount', 'instant_book', 'cancellation_policy', 'house_rules', 'check_in_time', 'check_out_time', 'holiday_permit', 'accessibility', 'area', 'developer_name', 'tour_url', 'floor_plan_urls'];
       let rowToSave = { ...propertyRow };
       let { error } = await supabaseClient.from('properties').insert(rowToSave);
       for (let attempt = 0; error && attempt < OPTIONAL_COLUMNS.length; attempt++) {

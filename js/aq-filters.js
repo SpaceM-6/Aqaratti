@@ -159,6 +159,7 @@
   .aqf-f{display:flex;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--l)}
   .aqf-f button{border:0;border-radius:14px;padding:13px 16px;font:inherit;font-weight:900;font-size:15.5px;cursor:pointer}
   .aqf-clear{background:transparent;color:var(--i);text-decoration:underline}.aqf-go{flex:1;background:var(--t);color:#fff}
+  .aqf-quick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px 0 0;padding:2px 0}.aqf-quick::-webkit-scrollbar{display:none}.aqf-quick button{flex:0 0 auto;border:1.5px solid #d7dde8;background:#fff;color:#192038;border-radius:999px;padding:8px 14px;min-height:38px;font:800 13px Tajawal,sans-serif;cursor:pointer;white-space:nowrap}.aqf-quick button.on{background:#00857a;border-color:#00857a;color:#fff}[data-theme=dark] .aqf-quick button{background:#1e293b;color:#e2e8f0;border-color:#334155}[data-theme=dark] .aqf-quick button.on{background:#00857a;color:#fff}
   .aqf-tags{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}.aqf-tags button{border:0;background:#e6f7f5;color:#006e64;border-radius:999px;padding:5px 12px;font:800 13px Tajawal,sans-serif;cursor:pointer}
   .aqf-hint{color:var(--m);font-size:12.5px;margin:8px 0 0}`;
 
@@ -273,7 +274,7 @@
   }
   function apply() {
     const mp = document.getElementById('maxPriceInput'); if (mp) mp.value = S.pmax; const np = document.getElementById('minPriceInput'); if (np) np.value = S.pmin;
-    save(); badge(); tags();
+    save(); badge(); tags(); renderQuick();
     if (typeof window.executeSearch === 'function') window.executeSearch();
   }
   function badge() { document.querySelectorAll('[data-aqf-count]').forEach((el) => { el.textContent = activeCount() || ''; }); }
@@ -309,6 +310,41 @@
     apply();
   }
 
+  // أزرار فلترة سريعة: تظهر فقط إن كان لها نتائج في المعروض الآن (أو كانت مفعّلة)
+  const QUICK = [
+    ['status', 'ready', 'جاهز', (p) => (p.completionStatus || 'ready') === 'ready'],
+    ['status', 'off_plan', 'على الخارطة', (p) => p.completionStatus === 'off_plan'],
+    ['noComm', true, 'بدون عمولة', TESTS.noComm],
+    ['furn', 'furnished', 'مفروش', (p) => attrs(p).furn === 'furnished'],
+    ['near', 'metro', 'قرب المترو', (p) => attrs(p).near.has('metro')],
+    ['sea', 'beachfront', 'على البحر', (p) => attrs(p).sea === 'beachfront'],
+    ['verified', true, 'موثّق', TESTS.verified],
+    ['offer', true, 'عليه عرض', TESTS.offer],
+  ];
+  const isOn = (k, v) => (Array.isArray(S[k]) ? S[k].includes(v) : S[k] === v);
+  function renderQuick() {
+    const box = document.getElementById('aqfQuick'); if (!box) return;
+    const L = pool();
+    const html = QUICK.map(([k, v, l, t], i) => {
+      const on = isOn(k, v);
+      if (!on) {
+        // لا نعرض زرًا لا يغيّر النتائج (لا نتيجة له، أو كل المعروض يطابقه)
+        if (!L.length) return '';
+        let n = 0; for (const p of L) { try { if (t(p)) n++; } catch (e) {} }
+        if (!n || n === L.length) return '';
+      }
+      return `<button type="button" data-q="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(l)}</button>`;
+    }).join('');
+    box.innerHTML = html; box.hidden = !html;
+  }
+  function toggleQuick(i) {
+    const [k, v] = QUICK[i];
+    if (Array.isArray(S[k])) S[k] = isOn(k, v) ? S[k].filter((x) => x !== v) : S[k].concat(v);
+    else if (typeof v === 'boolean') S[k] = !S[k];
+    else S[k] = isOn(k, v) ? '' : v;
+    apply();
+  }
+
   function mount() {
     const bar = document.querySelector('.pearl-action-bar .hero-center-badges');
     if (!bar || document.getElementById('aqfOpen')) return;
@@ -320,10 +356,16 @@
     const tg = document.createElement('div'); tg.id = 'aqfTags'; tg.className = 'aqf-tags'; tg.hidden = true;
     const card = document.querySelector('.pearl-search-card'); if (card) card.appendChild(tg);
     tg.addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) removeTag(b.dataset.rm); });
+    const qk = document.createElement('div'); qk.id = 'aqfQuick'; qk.className = 'aqf-quick'; qk.hidden = true; qk.setAttribute('aria-label', 'فلترة سريعة');
+    // في صفحة النتائج شريط البحث صف أفقي، فنضع الأزرار صفًا مستقلًا تحته
+    if (card && card.classList.contains('bar')) card.parentNode.insertBefore(qk, card.nextSibling); else if (card) card.insertBefore(qk, tg);
+    qk.addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) toggleQuick(+b.dataset.q); });
+    // تظهر الأزرار حين تصل الإعلانات
+    let tries = 0; const iv = setInterval(() => { renderQuick(); if (pool().length || ++tries > 60) clearInterval(iv); }, 500);
     if (!document.getElementById('aqfCss')) { const st = document.createElement('style'); st.id = 'aqfCss'; st.textContent = css; document.head.appendChild(st); }
     badge(); tags();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 
-  window.AQFilters = { open, match, attrs, nearMatch, state: () => S, activeCount, apply };
+  window.AQFilters = { open, match, attrs, nearMatch, state: () => S, activeCount, apply, renderQuick };
 })();

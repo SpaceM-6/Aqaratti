@@ -30,7 +30,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <script src="currency.js?v=3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="supabase-client.js?v=142"></script>
+  <script src="supabase-client.js?v=143"></script>
 
   <!-- 🌐 دعم ترجمة الموقع: نفس لغة الموقع المختارة من الصفحة الرئيسية تُطبَّق هنا تلقائياً -->
   <script type="text/javascript">
@@ -534,6 +534,9 @@
 
     .btn-mob-call { background: var(--primary-turquoise); }
     .btn-mob-wa { background: #15803d; }
+    .btn-mob-view { background: #192038; flex: 0 0 auto; padding: 10px 14px; }
+    .mobile-sticky-contact-bar { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+    .btn-mobile-contact { min-height: 44px; font-size: 13px; }
 
     /* 📱📱 التكيف الجذري لشاشات الجوال الصغيرة والضيقة (من 300px لـ 900px) */
     @media (max-width: 900px) {
@@ -569,7 +572,7 @@
     [data-theme="dark"] .near-chips button { background:#162039; color:#e2e8f0; }
     [data-theme="dark"] .plan-img { background:#0f172a; }
   </style>
-  <link rel="stylesheet" href="css/aq-polish.css?v=119">
+  <link rel="stylesheet" href="css/aq-polish.css?v=120">
 </head>
 <body>
 
@@ -827,6 +830,9 @@
     <a href="#" id="mobWaBtn" target="_blank" rel="noopener noreferrer" class="btn-mobile-contact btn-mob-wa">
       <i class="fab fa-whatsapp"></i> واتساب
     </a>
+    <button type="button" id="mobViewBtn" class="btn-mobile-contact btn-mob-view" onclick="openModal('inspectorModal')">
+      <i class="fas fa-calendar-check"></i> معاينة
+    </button>
   </div>
 
   <!-- Modals -->
@@ -1284,6 +1290,8 @@
         updatePropertySEO(property, propertyImagesList[0], priceAED);
         // 🤖 مؤشر السعر والعقارات المشابهة ونبذة المنطقة والميزات الحقيقية
         (function aqiGo(n) { if (window.AQAI) window.AQAI.detailsPage(property); else if (n < 40) setTimeout(() => aqiGo(n + 1), 250); })(0);
+        // 🧾 التكلفة الحقيقية والمقارنة بالصفقات الرسمية والمصاريف السنوية
+        (function dealGo(n) { if (window.AQDeal) window.AQDeal.render(property); else if (n < 40) setTimeout(() => dealGo(n + 1), 250); })(0);
         // 📊 عدّاد المشاهدات لعقارات الوسطاء (مرة واحدة لكل زيارة)، يظهر للوسيط في بوابة المهنيين
         try {
           const vk = 'aq_viewed_' + propId;
@@ -1309,6 +1317,7 @@
         if (mobWa) mobWa.href = `https://api.whatsapp.com/send?phone=${waNum}`;
       } else {
         document.querySelectorAll('.broker-contact-buttons .btn-whatsapp-bg, .broker-contact-buttons .btn-call-bg, .mobile-sticky-contact-bar').forEach(el => { el.style.display = 'none'; });
+        const mobView = document.getElementById('mobViewBtn'); if (mobView) mobView.style.setProperty('display', 'none', 'important');
         const box = document.querySelector('.broker-contact-buttons');
         const locked = property && property.broker && property.broker.locked;
         const bar = document.querySelector('.mobile-sticky-contact-bar');
@@ -1342,6 +1351,7 @@
           mobCall.innerHTML = '<i class="fas fa-phone"></i> إظهار رقم المعلن';
           mobCall.style.setProperty('display', 'flex', 'important'); mobCall.style.flex = '1';
           const mw = document.getElementById('mobWaBtn'); if (mw) mw.style.setProperty('display', 'none', 'important');
+          const mv = document.getElementById('mobViewBtn'); if (mv) mv.style.setProperty('display', 'none', 'important');
         }
         window.aqRevealRender = function (kind, c, btn) {
           const ph = String(c.phone || '').replace(/[^\d+]/g, '');
@@ -1528,8 +1538,9 @@
   <script src="js/aq-trust.js?v=118" defer></script>
   <script src="js/aq-ads.js?v=134"></script>
   <script src="js/aq-public.js?v=134" defer></script>
-  <script src="js/aq-filters.js?v=122" defer></script>
+  <script src="js/aq-filters.js?v=123" defer></script>
   <script src="js/aq-ai.js?v=134" defer></script>
+  <script src="js/aq-deal.js?v=1" defer></script>
   <script src="js/aq-engage.js?v=124" defer></script>
   <script src="js/aq-back.js?v=118" defer></script>
   <script src="js/image-lightbox.js?v=119" defer></script>

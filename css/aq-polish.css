@@ -111,3 +111,12 @@ a { text-underline-offset: 0.2em; }
 }
 /* تركيز واضح لمن يستعمل لوحة المفاتيح */
 a:focus-visible, button:focus-visible { outline: 2px solid #00857a; outline-offset: 2px; border-radius: 6px; }
+
+/* ===== هياكل تحميل رمادية بدل الانتظار الفارغ ===== */
+.aq-skel-card{border-radius:16px;background:var(--card,#fff);border:1px solid #eef1f6;overflow:hidden;padding:0 0 14px;display:flex;flex-direction:column;gap:10px}
+.aq-sk{display:block;border-radius:8px;background:linear-gradient(90deg,#eef1f6 0%,#f7f9fc 50%,#eef1f6 100%);background-size:200% 100%;animation:aqSk 1.2s ease-in-out infinite}
+.aq-sk-img{height:190px;border-radius:0}.aq-sk-l1{height:18px;width:45%;margin:0 14px}.aq-sk-l2{height:14px;width:80%;margin:0 14px}.aq-sk-l3{height:14px;width:60%;margin:0 14px}
+[data-theme=dark] .aq-skel-card{background:#111827;border-color:#1f2937}
+[data-theme=dark] .aq-sk{background:linear-gradient(90deg,#1f2937 0%,#273244 50%,#1f2937 100%);background-size:200% 100%}
+@keyframes aqSk{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.aq-sk{animation:none}}
